@@ -1,0 +1,38 @@
+# Android / Gradle
+build/
+.gradle/
+**/build/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Native / models
+*.gguf
+*.so
+.cxx/
+.externalNativeBuild/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / captures
+*.log
+captures/
+.navigation/
+
+# Node (harness / tooling)
+node_modules/
+npm-debug.log*
