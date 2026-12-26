@@ -75,7 +75,7 @@
             <img src="icon.svg" alt="HexaLion" width="72" height="72" />
           </div>
           <h1>HexaLion AI</h1>
-          <p>Chatbot local. <strong>Hexa 1</strong> répond tout de suite. Tu peux télécharger un <strong>modèle ~5B</strong> (~3 Go quantifié) pour une vraie inference neuronale sur le téléphone.</p>
+          <p>Chatbot local. <strong>Hexa 1 v7.0</strong> répond tout de suite, hors ligne. Tu peux télécharger un <strong>modèle GGUF</strong> pour l'inférence native sur le téléphone.</p>
           <div class="suggestions">
             <button type="button" class="suggestion" data-prompt="crée une todo offline">Todo app</button>
             <button type="button" class="suggestion" data-prompt="code · python · organiser des fichiers par extension">Code Python</button>
@@ -110,7 +110,7 @@
         <label class="field">
           <span>Mode</span>
           <select id="engineMode">
-            <option value="local">Hexa 1 (rapide, offline, expert)</option>
+            <option value="local">Hexa 1 v7.0 (rapide, offline, expert)</option>
             <option value="ondevice">Hexa 1 · 5B (téléchargement ~3 Go)</option>
             <option value="api">API cloud (GPT-like)</option>
           </select>
@@ -150,6 +150,16 @@
     </div>
   </div>
 
+  <script src="hexa/util.js"></script>
+  <script src="hexa/memory.js"></script>
+  <script src="hexa/kb-data.js"></script>
+  <script src="hexa/kb.js"></script>
+  <script src="hexa/intent.js"></script>
+  <script src="hexa/natural.js"></script>
+  <script src="hexa/reason.js"></script>
+  <script src="hexa/skills.js"></script>
+  <script src="hexa/prompt.js"></script>
+  <script src="hexa/engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

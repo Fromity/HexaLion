@@ -1,4 +1,4 @@
-const CACHE = "hexalion-v1";
+const CACHE = "hexalion-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,16 @@ const ASSETS = [
   "./app.js",
   "./manifest.json",
   "./icon.svg",
+  "./hexa/util.js",
+  "./hexa/memory.js",
+  "./hexa/kb-data.js",
+  "./hexa/kb.js",
+  "./hexa/intent.js",
+  "./hexa/natural.js",
+  "./hexa/reason.js",
+  "./hexa/skills.js",
+  "./hexa/prompt.js",
+  "./hexa/engine.js",
 ];
 
 self.addEventListener("install", (event) => {
