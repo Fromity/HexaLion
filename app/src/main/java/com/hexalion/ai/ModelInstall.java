@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 import java.util.Locale;
 
 final class ModelInstall {
-    static final String SHA256 = "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597";
+    static final String SHA256 = "6aa5c26f5624cf8820f6f0207479445da5a33c4db73a2e097cf6f91f9ce0550e";
     static final long MARGIN_BYTES = 180_000_000L;
 
     static volatile boolean active = false;

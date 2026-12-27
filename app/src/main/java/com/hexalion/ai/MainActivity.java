@@ -8,16 +8,23 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+
+import java.io.File;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.core.content.FileProvider;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -31,6 +38,10 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private HexaNative hexaNative;
     private PermissionRequest pendingMicRequest;
+    private ValueCallback<Uri[]> fileCallback;
+    private Uri cameraUri;
+    private WebChromeClient.FileChooserParams pendingChooser;
+    private static final int REQ_FILE = 71;
     private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -57,18 +68,11 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.parseColor("#0D0D0F"));
-        getWindow().setNavigationBarColor(Color.parseColor("#0D0D0F"));
-        WindowInsetsControllerCompat insets =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (insets != null) {
-            insets.setAppearanceLightStatusBars(false);
-            insets.setAppearanceLightNavigationBars(false);
-        }
+        applyChrome("light");
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0D0D0F"));
+        webView.setBackgroundColor(Color.parseColor("#FFFFFF"));
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -106,6 +110,22 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
             }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                pendingChooser = params;
+                if (params != null && params.isCaptureEnabled()) {
+                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CAMERA}, 44);
+                        return true;
+                    }
+                    return launchCamera();
+                }
+                return launchChooser(params);
+            }
         });
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -117,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
         hexaNative = new HexaNative(this);
         hexaNative.attach(webView);
         webView.addJavascriptInterface(hexaNative, "HexaNative");
+        webView.addJavascriptInterface(new ChromeBridge(), "HexaChrome");
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.loadUrl("file:///android_asset/www/index.html");
@@ -160,6 +181,27 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void applyChrome(String theme) {
+        boolean light = !"dark".equals(theme);
+        int color = Color.parseColor(light ? "#FFFFFF" : "#212121");
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        WindowInsetsControllerCompat insets =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (insets != null) {
+            insets.setAppearanceLightStatusBars(light);
+            insets.setAppearanceLightNavigationBars(light);
+        }
+        if (webView != null) webView.setBackgroundColor(color);
+    }
+
+    private final class ChromeBridge {
+        @android.webkit.JavascriptInterface
+        public void setTheme(String theme) {
+            runOnUiThread(() -> applyChrome(theme));
+        }
+    }
+
     private void pushInstallStatus() {
         if (webView == null) return;
         String text = ModelInstall.error != null && !ModelInstall.error.isEmpty()
@@ -187,6 +229,15 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 44) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                launchCamera();
+            } else if (fileCallback != null) {
+                fileCallback.onReceiveValue(null);
+                fileCallback = null;
+            }
+            return;
+        }
         if (requestCode != 42 || pendingMicRequest == null) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             pendingMicRequest.grant(pendingMicRequest.getResources());
@@ -194,6 +245,58 @@ public class MainActivity extends AppCompatActivity {
             pendingMicRequest.deny();
         }
         pendingMicRequest = null;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_FILE || fileCallback == null) return;
+        Uri[] result = null;
+        if (resultCode == RESULT_OK) {
+            if (data != null && data.getClipData() != null) {
+                int n = data.getClipData().getItemCount();
+                result = new Uri[n];
+                for (int i = 0; i < n; i++) result[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data != null && data.getData() != null) {
+                result = new Uri[]{data.getData()};
+            } else if (cameraUri != null) {
+                result = new Uri[]{cameraUri};
+            }
+        }
+        fileCallback.onReceiveValue(result);
+        fileCallback = null;
+        cameraUri = null;
+    }
+
+    private boolean launchChooser(WebChromeClient.FileChooserParams params) {
+        try {
+            Intent intent = params != null ? params.createIntent() : new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), REQ_FILE);
+            return true;
+        } catch (Throwable t) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = null;
+            return false;
+        }
+    }
+
+    private boolean launchCamera() {
+        try {
+            File dir = new File(getCacheDir(), "captures");
+            if (!dir.exists()) dir.mkdirs();
+            File photo = new File(dir, "capture.jpg");
+            cameraUri = FileProvider.getUriForFile(this, getPackageName() + ".files", photo);
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(intent, REQ_FILE);
+            return true;
+        } catch (Throwable t) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = null;
+            return false;
+        }
     }
 
     @Override

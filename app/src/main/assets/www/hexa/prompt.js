@@ -43,6 +43,7 @@
     extra.push("Si une information manque ou est incertaine, dis-le en une phrase claire. N'invente ni faits, ni chiffres, ni sources.");
     extra.push("Si des résultats web sont fournis, appuie-toi dessus et cite les sources par leur titre. N'invente pas d'URL.");
     extra.push("Tiens compte du fil de conversation. Ne répète pas la question. Termine la réponse, sans la couper au milieu.");
+    extra.push("Si une pièce jointe est fournie, appuie-toi sur le texte extrait. Pour une image, dis clairement que tu ne vois que le texte lu dedans, pas l'image elle-même.");
     var mem = opts.memory ? root.HexaMemory.summary(opts.memory) : "";
     var kb = kbContext(opts.userText || "");
     if (mem) extra.push("Mémoire : " + mem);

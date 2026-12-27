@@ -27,6 +27,9 @@
   let pendingNative = null;
   let menuChatId = null;
   let stickToBottom = true;
+  let pendingAttach = [];
+  const MAX_ATTACH = 4;
+  const MAX_ATTACH_BYTES = 8 * 1024 * 1024;
 
   window.HexaEvents = {
     onDownloadProgress(pct, text) {
@@ -103,6 +106,13 @@
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "light" ? "#ffffff" : "#212121");
+    try {
+      if (window.HexaChrome && window.HexaChrome.setTheme) window.HexaChrome.setTheme(theme);
+    } catch (_) {}
+  }
+
+  function haptic(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (_) {}
   }
 
   function uid() {
@@ -206,9 +216,68 @@
     webChip.setAttribute("aria-pressed", state.settings.webSearch ? "true" : "false");
   }
 
+  let drawerOpen = false;
+  let drawerDrag = null;
+
+  function drawerWidth() {
+    return sidebar.getBoundingClientRect().width || Math.min(window.innerWidth * 0.84, 340);
+  }
+
+  function paintDrawer(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    sidebar.style.transform = "translate3d(" + ((p - 1) * 100) + "%,0,0)";
+    sidebarOverlay.style.opacity = String(p);
+    const main = document.querySelector(".main");
+    if (main) main.style.transform = "scale(" + (1 - p * 0.015) + ")";
+  }
+
+  function clearDrawerPaint() {
+    sidebar.style.transform = "";
+    sidebarOverlay.style.opacity = "";
+    const main = document.querySelector(".main");
+    if (main) main.style.transform = "";
+  }
+
   function openSidebar(open) {
-    sidebar.classList.toggle("open", open);
-    sidebarOverlay.classList.toggle("open", open);
+    drawerOpen = !!open;
+    sidebar.classList.toggle("open", drawerOpen);
+    sidebarOverlay.classList.toggle("open", drawerOpen);
+    document.getElementById("app").classList.toggle("drawer-open", drawerOpen);
+    sidebar.classList.remove("dragging");
+    sidebarOverlay.classList.remove("dragging");
+    clearDrawerPaint();
+    const edge = $("#edgeSwipe");
+    if (edge) edge.style.pointerEvents = drawerOpen ? "none" : "auto";
+  }
+
+  function beginDrawerDrag(x, opening) {
+    drawerDrag = { x, opening, start: opening ? 0 : 1, lastX: x, lastT: performance.now(), vx: 0 };
+    sidebar.classList.add("dragging");
+    sidebarOverlay.classList.add("dragging");
+    sidebarOverlay.classList.add("open");
+    paintDrawer(opening ? 0 : 1);
+  }
+
+  function moveDrawerDrag(x) {
+    if (!drawerDrag) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - drawerDrag.lastT);
+    drawerDrag.vx = (x - drawerDrag.lastX) / dt;
+    drawerDrag.lastX = x;
+    drawerDrag.lastT = now;
+    const delta = (x - drawerDrag.x) / drawerWidth();
+    paintDrawer(drawerDrag.start + delta);
+  }
+
+  function endDrawerDrag(x) {
+    if (!drawerDrag) return;
+    const delta = (x - drawerDrag.x) / drawerWidth();
+    const progress = Math.max(0, Math.min(1, drawerDrag.start + delta));
+    const flung = drawerDrag.opening ? drawerDrag.vx > 0.45 : drawerDrag.vx < -0.45;
+    const shouldOpen = flung || progress > 0.38;
+    drawerDrag = null;
+    if (shouldOpen !== drawerOpen) haptic(10);
+    openSidebar(shouldOpen);
   }
 
   function groupLabel(ts) {
@@ -248,7 +317,7 @@
       more.type = "button";
       more.className = "chat-more";
       more.setAttribute("aria-label", "Options");
-      more.textContent = "⋯";
+      more.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>';
       more.addEventListener("click", (e) => {
         e.stopPropagation();
         menuChatId = chat.id;
@@ -259,8 +328,9 @@
       row.addEventListener("pointerdown", () => {
         pressTimer = setTimeout(() => {
           menuChatId = chat.id;
+          haptic(12);
           $("#chatMenu").classList.remove("hidden");
-        }, 520);
+        }, 480);
       });
       row.addEventListener("pointerup", () => clearTimeout(pressTimer));
       row.addEventListener("pointerleave", () => clearTimeout(pressTimer));
@@ -300,8 +370,32 @@
     el.className = "msg " + role;
     const bubble = document.createElement("div");
     bubble.className = "bubble";
-    if (typing) bubble.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
-    else bubble.innerHTML = role === "user" ? escapeHtml(content).replace(/\n/g, "<br>") : formatContent(content);
+    if (typing) bubble.innerHTML = thinkMarkup(meta && meta.searching ? "Recherche sur le web…" : "Réflexion…");
+    else if (role === "user") {
+      bubble.innerHTML = "";
+      if (meta && meta.attachments && meta.attachments.length) {
+        const row = document.createElement("div");
+        row.className = "msg-attach";
+        meta.attachments.forEach((a) => {
+          if (a.thumb) {
+            const img = document.createElement("img");
+            img.src = a.thumb;
+            img.alt = a.name || "Image";
+            row.appendChild(img);
+          } else {
+            const chip = document.createElement("span");
+            chip.textContent = a.name || "Fichier";
+            row.appendChild(chip);
+          }
+        });
+        bubble.appendChild(row);
+      }
+      if (content) {
+        const text = document.createElement("div");
+        text.innerHTML = escapeHtml(content).replace(/\n/g, "<br>");
+        bubble.appendChild(text);
+      }
+    } else bubble.innerHTML = formatContent(content);
     el.appendChild(bubble);
     if (role === "assistant" && !typing) {
       if (meta && meta.sources && meta.sources.length) {
@@ -387,11 +481,21 @@
   function autoResize() {
     userInput.style.height = "auto";
     userInput.style.height = Math.min(userInput.scrollHeight, 140) + "px";
-    sendBtn.disabled = !userInput.value.trim() || streaming;
+    sendBtn.disabled = (!userInput.value.trim() && !pendingAttach.length) || streaming;
+  }
+
+  function thinkMarkup(label) {
+    return `<div class="think"><svg class="think-mark" viewBox="0 0 1024 1024" aria-hidden="true"><polygon class="hex" points="512,205 762,350 762,640 512,785 262,640 262,350"/><path class="hbar" d="M410,335 L410,660 M614,335 L614,660 M410,497 L614,497"/></svg><span class="think-label">${label}</span></div>`;
+  }
+
+  function modelText(message) {
+    if (!message) return "";
+    return message.modelContent || message.content || "";
   }
 
   function localReply(chat) {
-    const last = chat.messages[chat.messages.length - 1]?.content || "";
+    const lastMsg = chat.messages[chat.messages.length - 1];
+    const last = modelText(lastMsg);
     if (window.HexaEngine) {
       const result = window.HexaEngine.reply(last, chat.messages, chat.memory);
       chat.memory = result.memory;
@@ -401,7 +505,7 @@
   }
 
   async function maybeSearch(chat, local) {
-    const last = chat.messages[chat.messages.length - 1]?.content || "";
+    const last = modelText(chat.messages[chat.messages.length - 1]);
     if (!state.settings.webSearch || !window.HexaSearch) return null;
     if (!window.HexaSearch.needsSearch(last, local && local.intent)) return null;
     try {
@@ -415,11 +519,11 @@
   }
 
   function nativePrompt(chat, local, web) {
-    const last = chat.messages[chat.messages.length - 1]?.content || "";
+    const last = modelText(chat.messages[chat.messages.length - 1]);
     return window.HexaPrompt.buildQwenPrompt({
       system: DEFAULT_SYSTEM,
       memory: chat.memory,
-      history: chat.messages,
+      history: chat.messages.map((m) => ({ role: m.role, content: modelText(m) })),
       userText: last,
       localHint: local && local.text,
       webContext: web && web.ok && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
@@ -441,6 +545,22 @@
 
   async function getReply(chat, typingBubble) {
     const local = localReply(chat);
+    const lastMsg = chat.messages[chat.messages.length - 1];
+    if (lastMsg && lastMsg.attachments && lastMsg.attachments.length) {
+      const notes = lastMsg.attachments.map((a) => a.note).filter(Boolean);
+      const extracted = lastMsg.attachments.map((a) => a.text).filter(Boolean).join("\n");
+      if (extracted) {
+        local.text = "Voici ce que j'ai lu dans la pièce jointe :\n\n" + extracted.slice(0, 1200);
+        local.confidence = 0.88;
+        local.intent = "explain";
+      } else if (notes.length) {
+        local.text = notes.join("\n");
+        local.confidence = 0.8;
+      }
+    }
+    if (typingBubble && state.settings.webSearch && window.HexaSearch && window.HexaSearch.needsSearch(modelText(lastMsg), local.intent)) {
+      typingBubble.innerHTML = thinkMarkup("Recherche sur le web…");
+    }
     const web = await maybeSearch(chat, local);
     const sources = web && web.ok ? web.sources : null;
     const note = (text) => {
@@ -460,7 +580,7 @@
         } catch (_) {}
         const streamed = await nativeStream(nativePrompt(chat, local, web), (buf) => {
           if (typingBubble) {
-            typingBubble.innerHTML = formatContent(window.HexaPrompt.cleanNative(buf));
+            typingBubble.innerHTML = thinkMarkup("Réflexion…").replace('class="think"', 'class="think streaming"') + formatContent(window.HexaPrompt.cleanNative(buf));
             scrollBottom();
           }
         });
@@ -484,12 +604,12 @@
   }
 
   async function streamInto(bubble, text) {
-    bubble.innerHTML = "";
+    bubble.innerHTML = thinkMarkup("Réflexion…").replace('class="think"', 'class="think streaming"');
     const chunk = Math.max(10, Math.floor(text.length / 36));
     let i = 0;
     while (i < text.length && !stopRequested) {
       i = Math.min(text.length, i + chunk);
-      bubble.innerHTML = formatContent(text.slice(0, i));
+      bubble.innerHTML = thinkMarkup("Réflexion…").replace('class="think"', 'class="think streaming"') + formatContent(text.slice(0, i));
       scrollBottom();
       await new Promise((r) => setTimeout(r, 12));
     }
@@ -497,20 +617,143 @@
     return stopRequested ? text.slice(0, i) : text;
   }
 
+  function showAttachError(message) {
+    const el = $("#attachError");
+    if (!el) return;
+    el.textContent = message || "";
+    el.classList.toggle("hidden", !message);
+  }
+
+  function renderAttachTray() {
+    const tray = $("#attachTray");
+    if (!tray) return;
+    tray.innerHTML = "";
+    tray.classList.toggle("hidden", !pendingAttach.length);
+    pendingAttach.forEach((item, index) => {
+      const chip = document.createElement("div");
+      chip.className = "attach-chip";
+      if (item.thumb) {
+        const img = document.createElement("img");
+        img.src = item.thumb;
+        img.alt = item.name;
+        chip.appendChild(img);
+      } else {
+        chip.textContent = item.name;
+      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Retirer");
+      remove.textContent = "×";
+      remove.onclick = () => {
+        pendingAttach.splice(index, 1);
+        renderAttachTray();
+        autoResize();
+      };
+      chip.appendChild(remove);
+      tray.appendChild(chip);
+    });
+    autoResize();
+  }
+
+  function buildModelContent(content, attachments) {
+    const parts = [];
+    if (content) parts.push(content);
+    (attachments || []).forEach((a) => {
+      parts.push("Pièce jointe : " + a.name);
+      if (a.note) parts.push(a.note);
+      if (a.text) parts.push(a.text);
+    });
+    return parts.join("\n\n");
+  }
+
+  function readFileBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+      reader.onerror = () => reject(new Error("Lecture impossible"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function makeThumb(file) {
+    return new Promise((resolve) => {
+      if (!file.type.startsWith("image/")) return resolve("");
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 160 / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
+      img.src = url;
+    });
+  }
+
+  async function addFiles(fileList) {
+    showAttachError("");
+    const files = [...(fileList || [])];
+    for (const file of files) {
+      if (pendingAttach.length >= MAX_ATTACH) {
+        showAttachError("Tu peux joindre 4 fichiers au maximum.");
+        break;
+      }
+      if (file.size > MAX_ATTACH_BYTES) {
+        showAttachError("« " + file.name + " » dépasse 8 Mo.");
+        continue;
+      }
+      const item = { name: file.name || "fichier", mime: file.type || "", text: "", note: "", thumb: "" };
+      try {
+        item.thumb = await makeThumb(file);
+        const textLike = /^(text\/|application\/json)/.test(file.type) || /\.(txt|md|csv|json|js|py|html|css|xml|java|kt)$/i.test(file.name);
+        if (textLike) {
+          item.text = (await file.text()).slice(0, 3500);
+          item.note = "Contenu du fichier texte.";
+        } else if (window.HexaNative && window.HexaNative.extractAttachment) {
+          const raw = window.HexaNative.extractAttachment(file.name, file.type || "", await readFileBase64(file));
+          const parsed = JSON.parse(raw || "{}");
+          if (!parsed.ok) {
+            showAttachError(parsed.error || "Impossible de lire ce fichier.");
+            continue;
+          }
+          item.text = parsed.text || "";
+          item.note = parsed.note || "";
+        } else if ((file.type || "").startsWith("image/") || /\.pdf$/i.test(file.name)) {
+          item.note = "La lecture du texte de ce fichier est disponible dans l'application Android.";
+        } else {
+          showAttachError("Ce type de fichier n'est pas pris en charge.");
+          continue;
+        }
+        pendingAttach.push(item);
+      } catch (err) {
+        showAttachError("Impossible de lire « " + file.name + " ».");
+      }
+    }
+    renderAttachTray();
+  }
+
   function setGenerating(on) {
     streaming = on;
     sendBtn.classList.toggle("hidden", on);
     stopBtn.classList.toggle("hidden", !on);
-    sendBtn.disabled = on || !userInput.value.trim();
+    sendBtn.disabled = on || (!userInput.value.trim() && !pendingAttach.length);
   }
 
   async function sendMessage(text) {
     const content = (text || userInput.value).trim();
-    if (!content || streaming) return;
+    if ((!content && !pendingAttach.length) || streaming) return;
     stopRequested = false;
     const chat = ensureChat();
-    if (!chat.messages.length) chat.title = content.slice(0, 42) + (content.length > 42 ? "…" : "");
-    chat.messages.push({ role: "user", content });
+    const attachments = pendingAttach.slice();
+    pendingAttach = [];
+    renderAttachTray();
+    const titleSeed = content || (attachments[0] && attachments[0].name) || "Pièce jointe";
+    if (!chat.messages.length) chat.title = titleSeed.slice(0, 42) + (titleSeed.length > 42 ? "…" : "");
+    chat.messages.push({ role: "user", content, attachments, modelContent: buildModelContent(content, attachments) });
     chat.updatedAt = Date.now();
     userInput.value = "";
     autoResize();
@@ -596,8 +839,24 @@
   }
 
   function bind() {
-    $("#menuBtn").onclick = () => openSidebar(true);
+    $("#menuBtn").onclick = () => { haptic(8); openSidebar(true); };
     sidebarOverlay.onclick = () => openSidebar(false);
+    const edge = $("#edgeSwipe");
+    const onPointerDown = (e, opening) => {
+      if (window.innerWidth >= 900) return;
+      if (opening && drawerOpen) return;
+      if (!opening && !drawerOpen) return;
+      beginDrawerDrag(e.clientX, opening);
+      e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
+    };
+    edge.addEventListener("pointerdown", (e) => onPointerDown(e, true));
+    sidebar.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("input, button, a")) return;
+      onPointerDown(e, false);
+    });
+    window.addEventListener("pointermove", (e) => { if (drawerDrag) moveDrawerDrag(e.clientX); });
+    window.addEventListener("pointerup", (e) => { if (drawerDrag) endDrawerDrag(e.clientX); });
+    window.addEventListener("pointercancel", (e) => { if (drawerDrag) endDrawerDrag(e.clientX); });
     $("#newChatBtn").onclick = newChat;
     $("#newChatTopBtn").onclick = newChat;
     $("#settingsBtn").onclick = () => { openSidebar(false); openSettings(); };
@@ -609,7 +868,12 @@
       updateModelLabel();
     };
     $("#plusBtn").onclick = () => $("#plusSheet").classList.remove("hidden");
-    $("#plusWebBtn").onclick = () => { webChip.click(); $("#plusSheet").classList.add("hidden"); };
+    $("#attachCameraBtn").onclick = () => { $("#plusSheet").classList.add("hidden"); $("#cameraInput").click(); };
+    $("#attachPhotosBtn").onclick = () => { $("#plusSheet").classList.add("hidden"); $("#photosInput").click(); };
+    $("#attachFilesBtn").onclick = () => { $("#plusSheet").classList.add("hidden"); $("#filesInput").click(); };
+    ["cameraInput", "photosInput", "filesInput"].forEach((id) => {
+      $("#" + id).onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+    });
     document.querySelectorAll("[data-close-sheet]").forEach((b) => {
       b.onclick = () => b.parentElement.classList.add("hidden");
     });
@@ -655,7 +919,7 @@
       renderChatList();
       renderMessages();
     };
-    chatForm.onsubmit = (e) => { e.preventDefault(); sendMessage(); };
+    chatForm.onsubmit = (e) => { e.preventDefault(); haptic(8); sendMessage(); };
     stopBtn.onclick = stopGeneration;
     $("#micBtn").onclick = startDictation;
     userInput.oninput = autoResize;
@@ -669,7 +933,16 @@
       const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
       stickToBottom = gap < 80;
       scrollBottomBtn.classList.toggle("hidden", stickToBottom);
+      document.querySelector(".topbar").classList.toggle("scrolled", messagesEl.scrollTop > 6);
     });
+    if (window.visualViewport) {
+      const syncKb = () => {
+        const covered = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+        document.documentElement.style.setProperty("--kb", covered + "px");
+      };
+      window.visualViewport.addEventListener("resize", syncKb);
+      window.visualViewport.addEventListener("scroll", syncKb);
+    }
     scrollBottomBtn.onclick = () => { stickToBottom = true; scrollBottom(true); };
     if (window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {

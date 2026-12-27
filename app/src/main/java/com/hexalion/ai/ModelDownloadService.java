@@ -77,6 +77,8 @@ public class ModelDownloadService extends Service {
                 if (part.exists()) part.delete();
                 if (hash.exists()) hash.delete();
             } else if (ModelInstall.verified(this)) {
+                File legacy = new File(ModelInstall.dir(this), HexaNative.LEGACY_MODEL_NAME);
+                if (legacy.exists()) legacy.delete();
                 ModelInstall.succeed();
                 broadcast();
                 return;
@@ -146,6 +148,12 @@ public class ModelDownloadService extends Service {
                 notifyDone(ModelInstall.error);
                 return;
             }
+            File legacy = new File(ModelInstall.dir(this), HexaNative.LEGACY_MODEL_NAME);
+            if (legacy.exists()) legacy.delete();
+            File legacyHash = new File(ModelInstall.dir(this), HexaNative.LEGACY_MODEL_NAME + ".sha256");
+            if (legacyHash.exists()) legacyHash.delete();
+            File legacyPart = new File(ModelInstall.dir(this), HexaNative.LEGACY_MODEL_NAME + ".part");
+            if (legacyPart.exists()) legacyPart.delete();
             ModelInstall.succeed();
             broadcast();
             notifyDone("Hexa 1 est installé.");

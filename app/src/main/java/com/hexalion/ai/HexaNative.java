@@ -33,10 +33,12 @@ public class HexaNative {
     private static final String TAG = "HexaNative";
 
     public static final String DEFAULT_MODEL_URL =
-            "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
-    public static final String DEFAULT_MODEL_NAME = "hexa1-qwen3-4b-q4km.gguf";
+            "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-UD-Q3_K_XL.gguf";
+    public static final String DEFAULT_MODEL_NAME = "hexa1-qwen3-4b-ud-q3kxl.gguf";
+    public static final String LEGACY_MODEL_NAME = "hexa1-qwen3-4b-q4km.gguf";
     public static final String DEFAULT_MODEL_LABEL = "Hexa 1 · 4B";
-    public static final long DEFAULT_MODEL_BYTES = 2497281120L;
+    public static final long DEFAULT_MODEL_BYTES = 2128385120L;
+    public static final long LEGACY_MODEL_BYTES = 2497281120L;
 
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -120,7 +122,9 @@ public class HexaNative {
 
     @JavascriptInterface
     public boolean modelFilePresent() {
-        return ModelInstall.verified(context) || defaultModelFile().length() == DEFAULT_MODEL_BYTES;
+        if (ModelInstall.verified(context) || defaultModelFile().length() == DEFAULT_MODEL_BYTES) return true;
+        File legacy = new File(modelDir(), LEGACY_MODEL_NAME);
+        return legacy.exists() && legacy.length() == LEGACY_MODEL_BYTES;
     }
 
     @JavascriptInterface
@@ -172,7 +176,15 @@ public class HexaNative {
 
     @JavascriptInterface
     public boolean loadDefault() {
-        return loadModel(defaultModelFile().getAbsolutePath());
+        File current = defaultModelFile();
+        if (current.exists() && current.length() == DEFAULT_MODEL_BYTES) {
+            return loadModel(current.getAbsolutePath());
+        }
+        File legacy = new File(modelDir(), LEGACY_MODEL_NAME);
+        if (legacy.exists() && legacy.length() == LEGACY_MODEL_BYTES) {
+            return loadModel(legacy.getAbsolutePath());
+        }
+        return false;
     }
 
     public boolean loadModel(String path) {
@@ -182,7 +194,8 @@ public class HexaNative {
                 Log.e(TAG, "Model file not found: " + path);
                 return false;
             }
-            if (!ModelInstall.verified(context)) {
+            boolean legacy = f.getName().equals(LEGACY_MODEL_NAME);
+            if (!legacy && !ModelInstall.verified(context)) {
                 if (!ModelInstall.verifyAndStamp(context, f)) {
                     Log.e(TAG, "Model failed integrity check");
                     return false;
@@ -291,6 +304,11 @@ public class HexaNative {
                 it.cancel();
             } catch (Throwable ignored) {}
         }
+    }
+
+    @JavascriptInterface
+    public String extractAttachment(String name, String mime, String base64) {
+        return HexaAttach.extract(context, name, mime, base64);
     }
 
     @JavascriptInterface
