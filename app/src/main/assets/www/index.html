@@ -1,100 +1,130 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a0a0f" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="HexaLion AI — Assistant local, sans API, sur ton téléphone." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Hexalion — Assistant local Hexa 1." />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>HexaLion AI</title>
+  <title>Hexalion</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-header">
-        <button id="newChatBtn" class="btn-primary" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-          Nouvelle discussion
+    <div id="edgeSwipe" class="edge-swipe" aria-hidden="true"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Conversations">
+      <div class="sidebar-top">
+        <label class="side-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+          <input id="chatSearch" type="search" placeholder="Rechercher" autocomplete="off" />
+        </label>
+        <button id="newChatBtn" class="side-new" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Nouveau chat
         </button>
       </div>
       <div class="chat-list" id="chatList"></div>
-      <div class="sidebar-footer">
-        <button id="loadModelBtn" class="btn-ghost" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-4M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M22 12h-4M4.93 19.07l4.24-4.24M14.83 9.17l4.24-4.24"/></svg>
-          Charger le modèle local
-        </button>
-        <button id="settingsBtn" class="btn-ghost" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          Paramètres
-        </button>
-        <button id="installBtn" class="btn-ghost hidden" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          Installer l'app
-        </button>
-      </div>
+      <button id="settingsBtn" class="side-user" type="button">
+        <span class="side-avatar"><img src="icon-mark.svg" alt="" width="28" height="28" /></span>
+        <span>Paramètres</span>
+      </button>
     </aside>
-
     <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
     <main class="main">
       <header class="topbar">
         <button id="menuBtn" class="icon-btn" type="button" aria-label="Menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <div class="brand">
-          <img src="icon.svg" alt="" class="brand-logo" width="28" height="28" />
-          <div class="brand-text">
-            <span class="brand-name">HexaLion AI</span>
-            <span class="brand-sub" id="modelLabel">Hexa 1 · 7B</span>
-          </div>
-        </div>
-        <button id="topSettingsBtn" class="icon-btn" type="button" aria-label="Paramètres">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <button id="modelMenuBtn" class="model-pill" type="button" aria-haspopup="true">
+          <span id="modelLabel">Hexa 1</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <button id="newChatTopBtn" class="icon-btn" type="button" aria-label="Nouveau chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
         </button>
       </header>
 
-      <div id="modelBanner" class="model-banner">
-        <div class="model-banner-text">
-          <strong id="bannerTitle">Hexa 1 · 7B</strong>
-          <span id="bannerStatus">Télécharge Qwen2.5-7B (~4,7 Go) une fois. Hexa 1 tournera en natif ensuite.</span>
-        </div>
-        <div class="progress-track hidden" id="progressTrack">
-          <div class="progress-fill" id="progressFill"></div>
-        </div>
-        <button id="bannerLoadBtn" type="button" class="btn-primary banner-btn">Télécharger Hexa 1 (7B)</button>
+      <div id="modelMenu" class="model-menu hidden" role="status">
+        <p id="modelMenuStatus">Hexa 1</p>
+      </div>
+
+      <div id="installBar" class="install-bar hidden">
+        <p id="installText">Installation d'Hexa 1…</p>
+        <div class="progress-track"><div class="progress-fill" id="installFill"></div></div>
       </div>
 
       <div id="messages" class="messages">
         <div id="welcome" class="welcome">
-          <div class="welcome-icon">
-            <img src="icon.svg" alt="HexaLion" width="72" height="72" />
-          </div>
-          <h1>HexaLion AI</h1>
-          <p>Chatbot local. <strong>Hexa 1</strong> répond tout de suite. Tu peux télécharger un <strong>modèle ~5B</strong> (~3 Go quantifié) pour une vraie inference neuronale sur le téléphone.</p>
+          <img src="icon-mark.svg" alt="" width="56" height="56" />
+          <h1>Comment puis-je t’aider ?</h1>
           <div class="suggestions">
-            <button type="button" class="suggestion" data-prompt="crée une todo offline">Todo app</button>
-            <button type="button" class="suggestion" data-prompt="code · python · organiser des fichiers par extension">Code Python</button>
-            <button type="button" class="suggestion" data-prompt="plan · lancer une app notes mobile">Plan MVP</button>
-            <button type="button" class="suggestion" data-prompt="explique ce qu'est une API">Expliquer API</button>
+            <button type="button" class="suggestion" data-prompt="Explique-moi simplement ce qu'est une API">Expliquer une API</button>
+            <button type="button" class="suggestion" data-prompt="Aide-moi à organiser ma semaine">Organiser ma semaine</button>
+            <button type="button" class="suggestion" data-prompt="Écris une fonction Python qui inverse une chaîne">Coder en Python</button>
+            <button type="button" class="suggestion" data-prompt="Donne-moi une idée de petit projet utile">Idée de projet</button>
           </div>
         </div>
       </div>
 
+      <button id="scrollBottomBtn" class="scroll-bottom hidden" type="button" aria-label="Revenir en bas">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12l7 7 7-7"/></svg>
+      </button>
+
       <div class="composer-wrap">
+        <div class="composer-tools">
+          <button id="webChip" class="chip" type="button" aria-pressed="true">Rechercher sur le web</button>
+        </div>
+        <div id="attachTray" class="attach-tray hidden"></div>
+        <p id="attachError" class="attach-error hidden"></p>
         <form id="chatForm" class="composer">
-          <textarea id="userInput" rows="1" placeholder="Écris ton message…" autocomplete="off" enterkeyhint="send"></textarea>
+          <button id="plusBtn" class="icon-btn" type="button" aria-label="Plus">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <textarea id="userInput" rows="1" placeholder="Message Hexa 1" autocomplete="off" enterkeyhint="send"></textarea>
+          <button id="micBtn" class="icon-btn" type="button" aria-label="Dictée">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
           <button id="sendBtn" type="submit" class="send-btn" aria-label="Envoyer" disabled>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          </button>
+          <button id="stopBtn" type="button" class="stop-btn hidden" aria-label="Arrêter">
+            <span></span>
           </button>
         </form>
-        <p class="disclaimer">HexaLion AI · IA locale dans le navigateur · pas de serveur à toi</p>
       </div>
     </main>
+  </div>
+
+  <div id="plusSheet" class="sheet hidden">
+    <button type="button" data-close-sheet class="sheet-backdrop" aria-label="Fermer"></button>
+    <div class="sheet-card attach-sheet">
+      <button id="attachCameraBtn" type="button" class="attach-choice">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span>Appareil photo</span>
+      </button>
+      <button id="attachPhotosBtn" type="button" class="attach-choice">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>
+        <span>Photos</span>
+      </button>
+      <button id="attachFilesBtn" type="button" class="attach-choice">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+        <span>Fichiers</span>
+      </button>
+    </div>
+  </div>
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+  <input id="photosInput" type="file" accept="image/*" multiple hidden />
+  <input id="filesInput" type="file" accept=".txt,.md,.csv,.json,.pdf,.js,.py,.html,.css,.xml,.java,.kt,text/plain,text/markdown,text/csv,application/json,application/pdf" multiple hidden />
+  <div id="chatMenu" class="sheet hidden">
+    <button type="button" data-close-sheet class="sheet-backdrop" aria-label="Fermer"></button>
+    <div class="sheet-card">
+      <button id="renameChatBtn" type="button" class="sheet-action">Renommer</button>
+      <button id="deleteChatBtn" type="button" class="sheet-action danger">Supprimer</button>
+    </div>
   </div>
 
   <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
@@ -103,53 +133,47 @@
       <div class="modal-header">
         <h2>Paramètres</h2>
         <button type="button" class="icon-btn" data-close aria-label="Fermer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <label class="field">
-          <span>Mode</span>
-          <select id="engineMode">
-            <option value="local">Hexa 1 (rapide, offline, expert)</option>
-            <option value="ondevice">Hexa 1 · 5B (téléchargement ~3 Go)</option>
-            <option value="api">API cloud (GPT-like)</option>
+        <label class="field"><span>Thème</span>
+          <select id="themeSelect">
+            <option value="system">Système</option>
+            <option value="light">Clair</option>
+            <option value="dark">Sombre</option>
           </select>
         </label>
-        <label class="field">
-          <span>Modèle local</span>
-          <select id="localModel">
-            <option value="qwen2.5-5b-q4">Qwen2.5 5B Q4 (~3 Go) — recommandé</option>
-            <option value="phi-3.5-mini-q4">Phi 3.5 mini (plus léger, secours)</option>
-            <option value="qwen2.5-0.5b">Qwen 0.5B (très léger)</option>
-          </select>
-        </label>
-        <div id="apiFields" class="hidden">
-          <label class="field">
-            <span>URL API</span>
-            <input id="apiBase" type="url" placeholder="https://api.openai.com/v1" />
-          </label>
-          <label class="field">
-            <span>Clé API</span>
-            <input id="apiKey" type="password" placeholder="sk-…" autocomplete="off" />
-          </label>
-          <label class="field">
-            <span>Modèle API</span>
-            <input id="apiModel" type="text" placeholder="gpt-4o-mini" />
-          </label>
+        <label class="toggle"><input id="webSearchToggle" type="checkbox" /><span>Recherche web</span></label>
+        <div class="model-card">
+          <strong>Hexa 1</strong>
+          <p id="modelStatusText">Installation automatique du modèle.</p>
+          <div class="progress-track hidden" id="settingsProgressTrack"><div class="progress-fill" id="settingsProgressFill"></div></div>
+          <button id="settingsRedownloadBtn" type="button" class="btn-quiet full">Retélécharger le modèle</button>
         </div>
-        <label class="field">
-          <span>Personnalité (system prompt)</span>
-          <textarea id="systemPrompt" rows="4"></textarea>
-        </label>
-        <p class="hint">
-          Mode 5B = le modèle (~3 Go) est téléchargé une fois sur le téléphone, puis utilisé en local. Hexa 1 reste disponible immédiatement pendant et après le téléchargement. Un téléphone avec 6 Go+ de RAM est recommandé.
-        </p>
+        <div id="apiFields" class="hidden">
+          <label class="field"><span>URL API</span><input id="apiBase" type="url" /></label>
+          <label class="field"><span>Clé API</span><input id="apiKey" type="password" autocomplete="off" /></label>
+          <label class="field"><span>Modèle API</span><input id="apiModel" type="text" /></label>
+        </div>
         <button id="saveSettings" type="button" class="btn-primary full">Enregistrer</button>
-        <button id="clearDataBtn" type="button" class="btn-danger full">Effacer l'historique local</button>
+        <button id="clearDataBtn" type="button" class="btn-danger full">Effacer les conversations</button>
       </div>
     </div>
   </div>
 
+  <script src="hexa/util.js"></script>
+  <script src="hexa/memory.js"></script>
+  <script src="hexa/kb-data.js"></script>
+  <script src="hexa/kb.js"></script>
+  <script src="hexa/intent.js"></script>
+  <script src="hexa/natural.js"></script>
+  <script src="hexa/reason.js"></script>
+  <script src="hexa/skills.js"></script>
+  <script src="hexa/prompt.js"></script>
+  <script src="hexa/search.js"></script>
+  <script src="hexa/french.js"></script>
+  <script src="hexa/engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

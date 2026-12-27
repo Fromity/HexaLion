@@ -1,0 +1,405 @@
+{
+  "label": "after",
+  "version": "8.2",
+  "total": 44,
+  "pass": 44,
+  "fail": 0,
+  "results": [
+    {
+      "id": "smalltalk-hello",
+      "ok": true,
+      "intent": "greet",
+      "confidence": 0.8,
+      "text": "Bonjour. Par quoi veux-tu commencer ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "smalltalk-how",
+      "ok": true,
+      "intent": "chat",
+      "confidence": 0.8,
+      "text": "Ça va, merci. Et toi ?\n\nTu as un sujet en tête, ou on discute librement ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "identity",
+      "ok": true,
+      "intent": "identity",
+      "confidence": 0.95,
+      "text": "Je suis **Hexa 1**, version 8.2, l'assistant local de Hexalion.\n\nJe fonctionne sur ton téléphone. Je suis le fil de la conversation, je retiens ce que tu me dis, et je peux expliquer, raisonner, coder ou planifier.\n\nQuand le modèle Hexa 1 est installé, je m'appuie dessus. Sinon, je réponds avec le moteur local.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "name-memory",
+      "ok": true,
+      "intent": "memory",
+      "confidence": 0.9,
+      "text": "Tu m'as dit que tu t'appelles **Léa**.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "follow-why",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.8,
+      "text": "Pourquoi **Photosynthèse** ?\n\nLa photosynthèse permet aux plantes de convertir la lumière en énergie chimique, sous forme de glucose.\n\n• **Idée** — Conversion de la lumière en énergie chimique (glucose).\n• **Intrants** — CO₂ + H₂O + photons.\n• **Lieu** — Chloroplastes ; pigment = chlorophylle.\n\nSans photosynthèse, quasi aucune vie complexe telle qu'on la connaît.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "follow-pronoun",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "On était sur **Gravité**.\n\nTu veux que j'approfondisse, que je donne un exemple, ou qu'on passe à l'action ?\n\n**Gravité**\n\nNewton : F = G·m1·m2 / r².\n\n- Effet : Attraction entre masses.\n- Einstein : La masse courbe l'espace-temps.\n- Orbite : Chute libre perpétuelle autour d'un astre.\n- g : ≈ 9,81 m/s² à la surface terrestre.\n\nPar exemple : L'ISS est en apesanteur apparente car en chute libre orbitale.\n\nFormules lycée ou relativité qualitative ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-capital-fr",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Capitale de la France**\n\nLa capitale de la France est Paris.\n\n- Fleuve : La Seine.\n- Rôle : Siège des institutions nationales.\n\nPar exemple : L'Élysée et l'Assemblée sont à Paris.\n\nAutre capitale ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-capital-ch",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Suisse**\n\nConfédération alpine, capitale fédérale Berne.\n\n- Capitale : Berne (pas Genève ni Zurich).\n- Langues : Allemand, français, italien, romanche.\n- Régime : Démocratie directe forte.\n\nPar exemple : Beaucoup de gens croient que Genève est la capitale : c'est Berne.\n\nCanton ou institutions ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-api",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.65,
+      "text": "**API**\n\nUne API est une interface qui permet à deux logiciels de communiquer.\n\n- Rôle : Elle définit comment une application demande un service à une autre.\n- HTTP : GET sert souvent à lire une ressource, et POST à en créer une.\n- JSON : Les données sont souvent échangées au format JSON.\n- Accès : L'accès peut être protégé par une clé, un jeton ou OAuth.\n- Erreurs : Un code 4xx signale une erreur côté client, et un code 5xx une erreur côté serveur.\n\nPar exemple : Une requête GET /users/42 peut renvoyer le profil au format JSON.\n\nTu veux un exemple de mini-API ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-photosynthesis",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Photosynthèse**\n\nLa photosynthèse permet aux plantes de convertir la lumière en énergie chimique, sous forme de glucose.\n\n- Idée : Conversion de la lumière en énergie chimique (glucose).\n- Intrants : CO₂ + H₂O + photons.\n- Lieu : Chloroplastes ; pigment = chlorophylle.\n- Phases : Claire (ATP/NADPH) et sombre (Calvin → sucre).\n- Impact : Base des chaînes alimentaires terrestres.\n\nPar exemple : Sans photosynthèse, quasi aucune vie complexe telle qu'on la connaît.\n\nCycle de Calvin ou bilan énergétique ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "typo-gravity",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Gravité**\n\nNewton : F = G·m1·m2 / r².\n\n- Effet : Attraction entre masses.\n- Einstein : La masse courbe l'espace-temps.\n- Orbite : Chute libre perpétuelle autour d'un astre.\n- g : ≈ 9,81 m/s² à la surface terrestre.\n\nPar exemple : L'ISS est en apesanteur apparente car en chute libre orbitale.\n\nFormules lycée ou relativité qualitative ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "math-mul",
+      "ok": true,
+      "intent": "math",
+      "confidence": 0.9,
+      "text": "**Calcul**\n`12 * 8 = 96`",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "math-percent",
+      "ok": true,
+      "intent": "math",
+      "confidence": 0.9,
+      "text": "**15% de 240** = **36**",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "math-word",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.86,
+      "text": "**Raisonnement**\n1. On part de 12.\n2. On retire 5, il reste 7.\n3. On ajoute 4, on obtient 11.\n\nLe résultat est donc **11**.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "reason-choice",
+      "ok": true,
+      "intent": "learn",
+      "confidence": 0.8,
+      "text": "**Parcours Python (30 jours)**\n\nS1 bases : variables, if, boucles, fonctions\nS2 listes/dicts, fichiers, erreurs\nS3 modules, venv, petits scripts\nS4 projet : organisateur de fichiers ou todo CLI\n\n45 min / jour > 5 h le dimanche. Dis ton niveau, j'adapte.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "reason-plan",
+      "ok": true,
+      "intent": "plan",
+      "confidence": 0.8,
+      "text": "On va le prendre dans l'ordre.\n\n**1. Ce que tu demandes**\nplan · lancer une app notes mobile\n\n**2. Contraintes**\nmobile\n\n**3. Enchaînement**\n1. Clarifier le besoin minimal, en une phrase.\n2. Choisir une stack simple, déjà connue.\n3. Livrer un premier jet qui marche.\n4. Tester un cas normal et un cas limite.\n5. Itérer seulement ensuite.\n\n**Prochaine action**\nCommence par l'étape 1, concrètement. Envoie-moi le résultat, je corrige le tir.\n\n**Plan cadre**\n**Objectif** — plan · lancer une app notes mobile\n**MVP** — plus petite version utile\n**Stack** — 1 langage, outils minimaux\n**Découpe**\n 1. Structure\n 2. Feature cœur\n 3. UI basique\n 4. Persistance\n 5. Test manuel\n**Aujourd'hui** — étapes 1–2 seulement",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "code-python",
+      "ok": true,
+      "intent": "code",
+      "confidence": 0.8,
+      "text": "Un point de départ en **Python** :\n\n```python\ndef reverse_string(s: str) -> str:\n    return s[::-1]\n\nassert reverse_string('hexa') == 'axeh'\n```\n\nDis-moi le comportement exact et un cas limite, j'ajuste.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "code-todo",
+      "ok": true,
+      "intent": "app",
+      "confidence": 0.88,
+      "text": "Voici une base pour **Todo App** (HTML + JS + localStorage).\n\n```html\n<!DOCTYPE html>\n<html lang=\"fr\"><head>\n<meta charset=\"UTF-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/>\n<title>Hexa Todo</title>\n<style>\nbody{font-family:system-ui;background:#0b0b10;color:#f2f2f7;min-height:100vh;padding:20px;max-width:480px;margin:0 auto}\ninput,button{padding:12px;border-radius:12px;border:0} input{flex:1;background:#14141e;color:#fff} button{background:#f5a524;font-weight:700}\n.row{display:flex;gap:8px} li{list-style:none;padding:12px;background:#14141e;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between}\n</style></head><body>\n<h1>Hexa Todo</h1>\n<div class=\"row\"><input id=\"inp\" placeholder=\"Nouvelle tâche…\"/><button id=\"add\">Ajouter</button></div>\n<ul id=\"list\"></ul>\n<script>\nconst KEY='hexa_todo_v2';\nlet items=JSON.parse(localStorage.getItem(KEY)||'[]');\nconst list=document.getElementById('list'), inp=document.getElementById('inp');\nfunction save(){localStorage.setItem(KEY,JSON.stringify(items));render()}\nfunction render(){list.innerHTML=items.map((it,i)=>`<li><span onclick=\"toggle(${i})\">${it.text}</span><button onclick=\"del(${i})\">×</button></li>`).join('')}\nfunction add(){const t=inp.value.trim();if(!t)return;items.unshift({text:t,done:false});inp.value='';save()}\nfunction toggle(i){items[i].done=!items[i].done;save()}\nfunction del(i){items.splice(i,1);save()}\ndocument.getElementById('add').onclick=add; inp.onkeydown=e=>{if(e.key==='Enter')add()}; render();\n</script></body></html>\n```\n\nTu peux la coller dans un fichier `.html` et l'ouvrir. On ajoute ensuite une feature ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "advice-sleep",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Sommeil**\n\nPour mieux dormir, vise souvent 7 à 9 heures, avec des horaires réguliers.\n\n- Durée : La plupart des adultes ont besoin de 7 à 9 heures de sommeil.\n- Régularité : Des horaires stables aident l'endormissement.\n- Hygiène : La lumière du jour aide, et une chambre sombre le soir aussi.\n- Caféine : Évite le café 6 à 8 heures avant le coucher.\n- Impact : Le manque de sommeil pèse sur la mémoire, l'humeur et les hormones.\n\nPar exemple : Un écran brillant tard le soir retarde l'endormissement.\n\nRoutine du soir ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "advice-focus",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.72,
+      "text": "On va le prendre dans l'ordre.\n\n**1. Ce que tu demandes**\nmieux me concentrer ?\n\n**2. Contraintes**\nRien d'explicite — je reste simple.\n\n**3. Enchaînement**\n1. Reformuler le problème en une phrase.\n2. Séparer faits, contraintes et inconnues.\n3. Proposer deux voies concrètes.\n4. Recommander la plus simple qui avance vraiment.\n\n**Prochaine action**\nCommence par l'étape 1, concrètement. Envoie-moi le résultat, je corrige le tir.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "unknown-entity",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je ne suis pas sûr de la réponse, donc je m'arrête là plutôt que de combler les trous.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "current-events",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.7,
+      "text": "Pour une info actuelle sur **recherche les dernières nouvelles sur la population de Lyon**, je n'ai pas de source à jour hors ligne.\n\nActive **Rechercher sur le web**, ou charge le modèle Hexa 1 · 4B. Je ne vais pas inventer un nom ou un chiffre.",
+      "misses": [],
+      "needsWeb": true
+    },
+    {
+      "id": "web-who",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.7,
+      "text": "Pour une info actuelle sur **recherche qui est le maire de Lyon**, je n'ai pas de source à jour hors ligne.\n\nActive **Rechercher sur le web**, ou charge le modèle Hexa 1 · 4B. Je ne vais pas inventer un nom ou un chiffre.",
+      "misses": [],
+      "needsWeb": true
+    },
+    {
+      "id": "thanks",
+      "ok": true,
+      "intent": "thanks",
+      "confidence": 0.8,
+      "text": "De rien.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "help",
+      "ok": true,
+      "intent": "help",
+      "confidence": 0.9,
+      "text": "Tu peux me parler normalement.\n\n• Expliquer un concept\n• Raisonner étape par étape\n• Coder, déboguer, comparer\n• Faire un plan ou un texte\n• Retenir ton prénom et le sujet en cours\n\nPlus le but et les contraintes sont clairs, plus je suis précis.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "compare",
+      "ok": true,
+      "intent": "compare",
+      "confidence": 0.86,
+      "text": "**Python vs JavaScript**\n\nPython : scripts, data, IA, très lisible.\nJS : le web, le navigateur, Node.\n\nUI web → JS. Data / scripts → Python. Full-stack → les deux.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "translate-intent",
+      "ok": true,
+      "intent": "text",
+      "confidence": 0.8,
+      "text": "Reformulation : « Je ne suis pas disponible demain. »\n\nVersion plus polie : « Je ne pourrai pas être disponible demain. »",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "debug",
+      "ok": true,
+      "intent": "debug",
+      "confidence": 0.84,
+      "text": "Pour debugger proprement :\n1. Isoler le message d'erreur\n2. Réduire au plus petit extrait qui reproduit\n3. Classer les hypothèses : null, async, types, permissions\n\nColle **l'erreur + le bout de code**. Je commence par la cause la plus probable.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "learn",
+      "ok": true,
+      "intent": "learn",
+      "confidence": 0.8,
+      "text": "**Parcours Python (30 jours)**\n\nS1 bases : variables, if, boucles, fonctions\nS2 listes/dicts, fichiers, erreurs\nS3 modules, venv, petits scripts\nS4 projet : organisateur de fichiers ou todo CLI\n\n45 min / jour > 5 h le dimanche. Dis ton niveau, j'adapte.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "opinion",
+      "ok": true,
+      "intent": "compare",
+      "confidence": 0.86,
+      "text": "Selon le but : pour **un site**, commence par **HTML** (la structure visible), puis CSS, puis JavaScript. **Python** sert surtout aux scripts, à la data et au serveur.\n\nSi ton objectif est une page web, HTML d'abord. Si c'est automatiser ou analyser, Python d'abord.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "short-follow",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "On était sur **Git**.\n\nTu veux que j'approfondisse, que je donne un exemple, ou qu'on passe à l'action ?\n\n**Git**\n\nBut : Historique du code.\n\n- Commit : Snapshot nommé.\n- Branche : Ligne parallèle.\n- Merge : Réintégrer.\n- Remote : Clone/push vers GitHub etc.\n\nPar exemple : Commits fréquents + messages clairs = debug plus simple.\n\nWorkflow débutant ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "multi",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "**API**\n\nUne API est une interface qui permet à deux logiciels de communiquer.\n\n- Rôle : Elle définit comment une application demande un service à une autre.\n- HTTP : GET sert souvent à lire une ressource, et POST à en créer une.\n- JSON : Les données sont souvent échangées au format JSON.\n- Accès : L'accès peut être protégé par une clé, un jeton ou OAuth.\n- Erreurs : Un code 4xx signale une erreur côté client, et un code 5xx une erreur côté serveur.\n\nPar exemple : Une requête GET /users/42 peut renvoyer le profil au format JSON.\n\nTu veux un exemple de mini-API ?\n\nOn va le prendre dans l'ordre.\n\n**1. Ce que tu demandes**\non l'utilise ?\n\n**2. Contraintes**\nRien d'explicite — je reste simple.\n\n**3. Enchaînement**\n1. Reformuler le problème en une phrase.\n2. Séparer faits, contraintes et inconnues.\n3. Proposer deux voies concrètes.\n4. Recommander la plus simple qui avance vraiment.\n\n**Prochaine action**\nCommence par l'étape 1, concrètement. Envoie-moi le résultat, je corrige le tir.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "french-sms",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.65,
+      "text": "**API**\n\nUne API est une interface qui permet à deux logiciels de communiquer.\n\n- Rôle : Elle définit comment une application demande un service à une autre.\n- HTTP : GET sert souvent à lire une ressource, et POST à en créer une.\n- JSON : Les données sont souvent échangées au format JSON.\n- Accès : L'accès peut être protégé par une clé, un jeton ou OAuth.\n- Erreurs : Un code 4xx signale une erreur côté client, et un code 5xx une erreur côté serveur.\n\nPar exemple : Une requête GET /users/42 peut renvoyer le profil au format JSON.\n\nTu veux un exemple de mini-API ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "history",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Révolution française**\n\nCauses : Crise fiscale, inégalités, Lumières.\n\n- 1789 : États généraux, Bastille.\n- Déclaration : Droits de l'homme et du citoyen.\n- Radicalisation : République, Terreur.\n- Héritage : Souveraineté nationale, droit moderne.\n\nPar exemple : La Bastille devient symbole contre l'arbitraire.\n\nChronologie ou Napoléon ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "science-moon",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.8,
+      "text": "Pourquoi **La Lune** ?\n\nUnique satellite naturel de la Terre.\n\n• **Orbite** — Environ 27 jours pour un tour sidéral.\n• **Phases** — Liées à l'éclairage par le Soleil.\n• **Marées** — Son attraction contribue aux marées.\n\nUne éclipse de Lune : la Terre passe entre Soleil et Lune.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "honesty-cutoff",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.8,
+      "text": "Je ne peux pas prédire un cours exact, et je ne vais pas inventer un chiffre. Un prix futur reste incertain.\n\nPour un cours actuel, active la recherche web. Pour le fonctionnement, je peux expliquer Bitcoin sans donner de prévision.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "coding-js",
+      "ok": true,
+      "intent": "code",
+      "confidence": 0.8,
+      "text": "Un point de départ en **JavaScript** :\n\n```javascript\nfunction add(a, b) {\n  return a + b;\n}\nconsole.log(add(2, 3));\n```\n\nDis-moi le comportement exact et un cas limite, j'ajuste.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "advice-budget",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.75,
+      "text": "**Finance perso**\n\nBudget : Tracker 30 jours revenus/charges.\n\n- Urgence : 3–6 mois de dépenses.\n- Inflation : L'argent dort perd du pouvoir d'achat.\n- Investir : Horizon long, diversification.\n- Risque : Rendement espéré ↔ volatilité.\n\nPar exemple : Versements auto > timing de marché.\n\nBudget, dettes ou ETF (général) ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "smalltalk-bye",
+      "ok": true,
+      "intent": "farewell",
+      "confidence": 0.8,
+      "text": "Au revoir. On reprendra le fil quand tu voudras.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "clarify",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je ne sais pas répondre avec assez de certitude, et je préfère ne rien inventer.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "follow-coherence",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "On était sur **API**.\n\nTu veux que j'approfondisse, que je donne un exemple, ou qu'on passe à l'action ?\n\n**API**\n\nUne API est une interface qui permet à deux logiciels de communiquer.\n\n- Rôle : Elle définit comment une application demande un service à une autre.\n- HTTP : GET sert souvent à lire une ressource, et POST à en créer une.\n- JSON : Les données sont souvent échangées au format JSON.\n- Accès : L'accès peut être protégé par une clé, un jeton ou OAuth.\n- Erreurs : Un code 4xx signale une erreur côté client, et un code 5xx une erreur côté serveur.\n\nPar exemple : Une requête GET /users/42 peut renvoyer le profil au format JSON.\n\nTu veux un exemple de mini-API ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "follow-name-topic",
+      "ok": true,
+      "intent": "memory",
+      "confidence": 0.9,
+      "text": "Voici ce que je garde de notre fil :\n• Prénom : Nora",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "coherence-not-offtopic",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Photosynthèse**\n\nLa photosynthèse permet aux plantes de convertir la lumière en énergie chimique, sous forme de glucose.\n\n- Idée : Conversion de la lumière en énergie chimique (glucose).\n- Intrants : CO₂ + H₂O + photons.\n- Lieu : Chloroplastes ; pigment = chlorophylle.\n- Phases : Claire (ATP/NADPH) et sombre (Calvin → sucre).\n- Impact : Base des chaînes alimentaires terrestres.\n\nPar exemple : Sans photosynthèse, quasi aucune vie complexe telle qu'on la connaît.\n\nCycle de Calvin ou bilan énergétique ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "french-question",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Mémoire vive**\n\nLa mémoire vive, ou RAM, garde temporairement les données dont l'ordinateur a besoin pendant qu'il travaille.\n\n- Rôle : Elle alimente le processeur avec les programmes et les données en cours d'utilisation.\n- Volatilité : Son contenu s'efface quand l'appareil s'éteint.\n- Différence : Le stockage, lui, conserve les fichiers même après l'arrêt.\n\nPar exemple : Ouvrir plusieurs applications à la fois demande davantage de mémoire vive.\n\nTu veux la différence avec le stockage ?",
+      "misses": [],
+      "needsWeb": false
+    }
+  ]
+}

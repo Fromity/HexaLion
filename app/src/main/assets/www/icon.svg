@@ -1,13 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="g" x1="20" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F5A524"/>
-      <stop offset="1" stop-color="#FF6B2C"/>
-    </linearGradient>
+    <clipPath id="inside">
+      <polygon points="512,205 762,350 762,640 512,785 262,640 262,350"/>
+    </clipPath>
   </defs>
-  <rect width="128" height="128" rx="28" fill="#0E0E15"/>
-  <path d="M64 18L98 38V70L64 90L30 70V38L64 18Z" stroke="url(#g)" stroke-width="5" fill="rgba(245,165,36,0.12)"/>
-  <circle cx="64" cy="54" r="16" fill="url(#g)"/>
-  <path d="M48 78c8 10 24 10 32 0" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
-  <path d="M42 46l-10-6M86 46l10-6M40 58H28M100 58h-12" stroke="url(#g)" stroke-width="4" stroke-linecap="round"/>
+  <rect width="1024" height="1024" fill="#FFFFFF"/>
+  <g transform="translate(512 512) scale(0.94) translate(-512 -495)" fill="none" stroke="#F7A8C8" stroke-width="44" stroke-linejoin="round">
+    <polygon points="512,205 762,350 762,640 512,785 262,640 262,350"/>
+    <g clip-path="url(#inside)" stroke-linecap="butt">
+      <line x1="410" y1="335" x2="410" y2="900"/>
+      <line x1="614" y1="100" x2="614" y2="665"/>
+      <line x1="410" y1="497" x2="614" y2="497"/>
+    </g>
+  </g>
 </svg>

@@ -1,15 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive foreground. The mark is optically centered and scaled to about 58% of the 108dp canvas, inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#F5A524"
-        android:pathData="M54,28 L78,42 L78,66 L54,80 L30,66 L30,42 Z"
-        android:strokeWidth="2"
-        android:strokeColor="#FF6B2C" />
-    <path
-        android:fillColor="#FF6B2C"
-        android:pathData="M54,44 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0" />
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="495"
+        android:scaleX="0.94"
+        android:scaleY="0.94"
+        android:translateY="17">
+        <group>
+            <clip-path android:pathData="M512,205 L762,350 L762,640 L512,785 L262,640 L262,350 Z" />
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#F7A8C8"
+                android:strokeWidth="44"
+                android:strokeLineCap="butt"
+                android:pathData="M410,335 L410,900" />
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#F7A8C8"
+                android:strokeWidth="44"
+                android:strokeLineCap="butt"
+                android:pathData="M614,100 L614,665" />
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#F7A8C8"
+                android:strokeWidth="44"
+                android:strokeLineCap="butt"
+                android:pathData="M410,497 L614,497" />
+        </group>
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#F7A8C8"
+            android:strokeWidth="44"
+            android:strokeLineJoin="round"
+            android:pathData="M512,205 L762,350 L762,640 L512,785 L262,640 L262,350 Z" />
+    </group>
 </vector>

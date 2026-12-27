@@ -1,47 +1,35 @@
-# HexaLion AI
+# Hexalion
 
-Application Android locale avec **Hexa 1** (moteur natif llama.cpp + fallback JavaScript).
+Application Android locale avec **Hexa 1 v8.0** (moteur JavaScript + modèle GGUF ~4B via llama.cpp).
 
 ## Hexa 1
 
-- **Modèle recommandé** : Qwen2.5-7B-Instruct Q4_K_M (~4,7 Go)
-- Téléchargement au premier lancement
-- Inférence native via llama.cpp
-- Fallback JS disponible immédiatement
+- **Moteur local 8.0** : intentions, mémoire, raisonnement, base de connaissances
+- **Modèle recommandé** : Qwen3-4B-Instruct-2507 Q4_K_M (~2,5 Go, ~4B paramètres)
+- Téléchargement au premier besoin, puis inférence native hors ligne
+- Fallback JS immédiat si le modèle n'est pas chargé
+- Recherche web optionnelle (Wikipedia + DuckDuckGo), avec sources
 
 ## Structure
 
 ```
-app/
-├── src/main/
-│   ├── java/com/hexalion/ai/
-│   │   ├── MainActivity.java      # WebView + pont natif
-│   │   └── HexaNative.java        # Interface llama.cpp
-│   └── assets/www/                # Interface web
-│       ├── index.html
-│       ├── app.js                 # Hexa 1 (JS) + logique chat
-│       └── styles.css
+app/src/main/
+  java/com/hexalion/ai/   # WebView, llama.cpp, recherche
+  assets/www/             # UI + moteur Hexa 1
+tests/hexa-harness.js
 ```
 
 ## Build
 
 ```bash
-cd HexaLionAI
-./gradlew assembleDebug
+gradle assembleDebug
 ```
 
-APK généré dans `app/build/outputs/apk/debug/`.
+## Tests moteur
 
-## Utilisation
-
-1. Installe l’APK
-2. Appuie sur **Télécharger Hexa 1 (7B)**
-3. Une fois le modèle téléchargé (~4,7 Go), Hexa 1 tourne en local
-
-## Dépendances
-
-- `net.ladenthin:llama-android:6.0.0` (llama.cpp précompilé)
-- AndroidX
+```bash
+node tests/hexa-harness.js
+```
 
 ## Licence
 

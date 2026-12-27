@@ -1,0 +1,383 @@
+{
+  "label": "before",
+  "version": "8.0",
+  "total": 40,
+  "pass": 33,
+  "fail": 7,
+  "results": [
+    {
+      "id": "smalltalk-hello",
+      "ok": true,
+      "intent": "greet",
+      "confidence": 0.8,
+      "text": "Bonjour. On commence par quoi ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "smalltalk-how",
+      "ok": true,
+      "intent": "chat",
+      "confidence": 0.8,
+      "text": "Ça va, merci. Et toi ?\n\nTu as un sujet en tête, ou on discute librement ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "identity",
+      "ok": true,
+      "intent": "identity",
+      "confidence": 0.95,
+      "text": "Je suis **Hexa 1**, version 8.0, l'assistant local d'HexaLion.\n\nJe tourne sur ton téléphone, sans serveur obligatoire. Je suis le fil de la conversation, je retiens ce que tu me dis, et je peux expliquer, raisonner, coder ou planifier.\n\nSi un modèle GGUF est chargé, je peux aussi m'appuyer dessus. Sinon je reste 100 % local.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "name-memory",
+      "ok": true,
+      "intent": "memory",
+      "confidence": 0.9,
+      "text": "Tu m'as dit que tu t'appelles **Léa**.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "follow-why",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.8,
+      "text": "Pourquoi **Photosynthèse** ?\n\nIdée : Conversion de la lumière en énergie chimique (glucose).\n\n• **Idée** — Conversion de la lumière en énergie chimique (glucose).\n• **Intrants** — CO₂ + H₂O + photons.\n• **Lieu** — Chloroplastes ; pigment = chlorophylle.\n\nSans photosynthèse, quasi aucune vie complexe telle qu'on la connaît.\n\nJe peux aussi te faire une version plus courte.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "follow-pronoun",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "On était sur **Gravité**.\n\nTu veux que j'approfondisse, que je donne un exemple, ou qu'on passe à l'action ?\n\n**Gravité**\n\n1. **Newton** — F = G·m1·m2 / r².\n2. **Effet** — Attraction entre masses.\n3. **Einstein** — La masse courbe l'espace-temps.\n4. **Orbite** — Chute libre perpétuelle autour d'un astre.\n5. **g** — ≈ 9,81 m/s² à la surface terrestre.\n\nExemple : L'ISS est en apesanteur apparente car en chute libre orbitale.\n\nFormules lycée ou relativité qualitative ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-capital-fr",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Capitale de la France**\n\n1. **Ville** — Paris.\n2. **Fleuve** — La Seine.\n3. **Rôle** — Siège des institutions nationales.\n\nExemple : L'Élysée et l'Assemblée sont à Paris.\n\nAutre capitale ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-capital-ch",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Suisse**\n\nConfédération alpine, capitale fédérale Berne.\n\n1. **Capitale** — Berne (pas Genève ni Zurich).\n2. **Langues** — Allemand, français, italien, romanche.\n3. **Régime** — Démocratie directe forte.\n\nExemple : Beaucoup de gens croient que Genève est la capitale : c'est Berne.\n\nCanton ou institutions ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-api",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.65,
+      "text": "**API**\n\n1. **Idée** — Interface entre systèmes.\n2. **HTTP** — GET lit, POST crée…\n3. **JSON** — Format d'échange fréquent.\n4. **Auth** — Clés, tokens, OAuth.\n5. **Erreurs** — 4xx client, 5xx serveur.\n\nExemple : GET /users/42 → profil JSON.\n\nDesigner une mini-API ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "fact-photosynthesis",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Photosynthèse**\n\n1. **Idée** — Conversion de la lumière en énergie chimique (glucose).\n2. **Intrants** — CO₂ + H₂O + photons.\n3. **Lieu** — Chloroplastes ; pigment = chlorophylle.\n4. **Phases** — Claire (ATP/NADPH) et sombre (Calvin → sucre).\n5. **Impact** — Base des chaînes alimentaires terrestres.\n\nExemple : Sans photosynthèse, quasi aucune vie complexe telle qu'on la connaît.\n\nCycle de Calvin ou bilan énergétique ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "typo-gravity",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Gravité**\n\n1. **Newton** — F = G·m1·m2 / r².\n2. **Effet** — Attraction entre masses.\n3. **Einstein** — La masse courbe l'espace-temps.\n4. **Orbite** — Chute libre perpétuelle autour d'un astre.\n5. **g** — ≈ 9,81 m/s² à la surface terrestre.\n\nExemple : L'ISS est en apesanteur apparente car en chute libre orbitale.\n\nFormules lycée ou relativité qualitative ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "math-mul",
+      "ok": true,
+      "intent": "math",
+      "confidence": 0.9,
+      "text": "**Calcul**\n`12 * 8 = 96`\n\nTu veux la méthode, ou un autre calcul ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "math-percent",
+      "ok": false,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je ne suis pas sûr de viser juste. Tu veux une explication, un plan, ou un avis ?",
+      "misses": [
+        "missing one of: 36"
+      ],
+      "needsWeb": false
+    },
+    {
+      "id": "math-word",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.86,
+      "text": "**Raisonnement**\n1. Départ : 12\n2. On retire 5 → 7\n3. On ajoute 4 → 11\n\nDonc le résultat est **11**.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "reason-choice",
+      "ok": true,
+      "intent": "learn",
+      "confidence": 0.8,
+      "text": "**Parcours Python (30 jours)**\n\nS1 bases : variables, if, boucles, fonctions\nS2 listes/dicts, fichiers, erreurs\nS3 modules, venv, petits scripts\nS4 projet : organisateur de fichiers ou todo CLI\n\n45 min / jour > 5 h le dimanche. Dis ton niveau, j'adapte.\n\nDis-moi si tu veux un exemple.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "reason-plan",
+      "ok": true,
+      "intent": "plan",
+      "confidence": 0.8,
+      "text": "On va le prendre dans l'ordre.\n\n**1. Ce que tu demandes**\nplan · lancer une app notes mobile\n\n**2. Contraintes**\nmobile\n\n**3. Enchaînement**\n1. Clarifier le besoin minimal, en une phrase.\n2. Choisir une stack simple, déjà connue.\n3. Livrer un premier jet qui marche.\n4. Tester un cas normal et un cas limite.\n5. Itérer seulement ensuite.\n\n**Prochaine action**\nCommence par l'étape 1, concrètement. Envoie-moi le résultat, je corrige le tir.\n\n**Plan cadre**\n**Objectif** — plan · lancer une app notes mobile\n**MVP** — plus petite version utile\n**Stack** — 1 langage, outils minimaux\n**Découpe**\n  1. Structure\n  2. Feature cœur\n  3. UI basique\n  4. Persistance\n  5. Test manuel\n**Aujourd'hui** — étapes 1–2 seulement",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "code-python",
+      "ok": true,
+      "intent": "code",
+      "confidence": 0.8,
+      "text": "Un point de départ en **Python** :\n\n```python\ndef reverse_string(s: str) -> str:\n    return s[::-1]\n\nassert reverse_string('hexa') == 'axeh'\n```\n\nDis-moi le comportement exact et un cas limite, j'ajuste.\n\nDis-moi si tu veux un exemple.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "code-todo",
+      "ok": true,
+      "intent": "app",
+      "confidence": 0.88,
+      "text": "Voici une base pour **Todo App** (HTML + JS + localStorage).\n\n```html\n<!DOCTYPE html>\n<html lang=\"fr\"><head>\n<meta charset=\"UTF-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/>\n<title>Hexa Todo</title>\n<style>\nbody{font-family:system-ui;background:#0b0b10;color:#f2f2f7;min-height:100vh;padding:20px;max-width:480px;margin:0 auto}\ninput,button{padding:12px;border-radius:12px;border:0} input{flex:1;background:#14141e;color:#fff} button{background:#f5a524;font-weight:700}\n.row{display:flex;gap:8px} li{list-style:none;padding:12px;background:#14141e;border-radius:12px;margin:8px 0;display:flex;justify-content:space-between}\n</style></head><body>\n<h1>Hexa Todo</h1>\n<div class=\"row\"><input id=\"inp\" placeholder=\"Nouvelle tâche…\"/><button id=\"add\">Ajouter</button></div>\n<ul id=\"list\"></ul>\n<script>\nconst KEY='hexa_todo_v2';\nlet items=JSON.parse(localStorage.getItem(KEY)||'[]');\nconst list=document.getElementById('list'), inp=document.getElementById('inp');\nfunction save(){localStorage.setItem(KEY,JSON.stringify(items));render()}\nfunction render(){list.innerHTML=items.map((it,i)=>`<li><span onclick=\"toggle(${i})\">${it.text}</span><button onclick=\"del(${i})\">×</button></li>`).join('')}\nfunction add(){const t=inp.value.trim();if(!t)return;items.unshift({text:t,done:false});inp.value='';save()}\nfunction toggle(i){items[i].done=!items[i].done;save()}\nfunction del(i){items.splice(i,1);save()}\ndocument.getElementById('add').onclick=add; inp.onkeydown=e=>{if(e.key==='Enter')add()}; render();\n</script></body></html>\n```\n\nTu peux la coller dans un fichier `.html` et l'ouvrir. On ajoute ensuite une feature ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "advice-sleep",
+      "ok": false,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je n'ai pas encore de fiche précise là-dessus. Tu peux reformuler en une phrase, ou me donner le contexte ?",
+      "misses": [
+        "missing one of: sommeil | dorm | café | heure | écran"
+      ],
+      "needsWeb": false
+    },
+    {
+      "id": "advice-focus",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.72,
+      "text": "On va le prendre dans l'ordre.\n\n**1. Ce que tu demandes**\nmieux me concentrer ?\n\n**2. Contraintes**\nRien d'explicite — je reste simple.\n\n**3. Enchaînement**\n1. Reformuler le problème en une phrase.\n2. Séparer faits, contraintes et inconnues.\n3. Proposer deux voies concrètes.\n4. Recommander la plus simple qui avance vraiment.\n\n**Prochaine action**\nCommence par l'étape 1, concrètement. Envoie-moi le résultat, je corrige le tir.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "unknown-entity",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je ne suis pas sûr de viser juste. Tu veux une explication, un plan, ou un avis ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "current-events",
+      "ok": false,
+      "intent": "explain",
+      "confidence": 0.8833333333333333,
+      "text": "**Démographie**\n\n1. **Indicateurs** — Natalité, mortalité, migration, âge médian.\n2. **Transition** — De hautes à basses natalité/mortalité.\n3. **Pyramide** — Structure par âge = avenir social.\n4. **Enjeux** — Retraites, emploi, urbanisation.\n5. **Attention** — Moyennes cachent d'énormes écarts régionaux.\n\nExemple : Un pays peut croître en pop. tout en vieillissant.\n\nFrance ou monde ?",
+      "misses": [
+        "missing one of: lyon | recherche | web | population"
+      ],
+      "needsWeb": true
+    },
+    {
+      "id": "web-who",
+      "ok": false,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Là je préfère ne pas inventer. Dis-m'en un peu plus : le but, et ce que tu as déjà essayé.",
+      "misses": [
+        "missing one of: lyon | maire | recherche | web"
+      ],
+      "needsWeb": true
+    },
+    {
+      "id": "thanks",
+      "ok": true,
+      "intent": "thanks",
+      "confidence": 0.8,
+      "text": "De rien. On creuse un point en particulier ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "help",
+      "ok": true,
+      "intent": "help",
+      "confidence": 0.9,
+      "text": "Tu peux me parler normalement.\n\n• Expliquer un concept\n• Raisonner étape par étape\n• Coder, debugger, comparer\n• Faire un plan ou un texte\n• Retenir ton prénom et le sujet en cours\n\nPlus le but et les contraintes sont clairs, plus je suis précis.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "compare",
+      "ok": true,
+      "intent": "compare",
+      "confidence": 0.86,
+      "text": "**Python vs JavaScript**\n\nPython : scripts, data, IA, très lisible.\nJS : le web, le navigateur, Node.\n\nUI web → JS. Data / scripts → Python. Full-stack → les deux.\n\nTon critère principal, c'est quoi : simplicité, emploi, perf ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "translate-intent",
+      "ok": false,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je ne suis pas sûr de viser juste. Tu veux une explication, un plan, ou un avis ?",
+      "misses": [
+        "missing one of: reformul | disponible | demain | texte | phrase"
+      ],
+      "needsWeb": false
+    },
+    {
+      "id": "debug",
+      "ok": true,
+      "intent": "debug",
+      "confidence": 0.84,
+      "text": "Pour debugger proprement :\n1. Isoler le message d'erreur\n2. Réduire au plus petit extrait qui reproduit\n3. Classer les hypothèses : null, async, types, permissions\n\nColle **l'erreur + le bout de code**. Je commence par la cause la plus probable.\n\nSi tu as un cas concret, envoie-le.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "learn",
+      "ok": true,
+      "intent": "learn",
+      "confidence": 0.8,
+      "text": "**Parcours Python (30 jours)**\n\nS1 bases : variables, if, boucles, fonctions\nS2 listes/dicts, fichiers, erreurs\nS3 modules, venv, petits scripts\nS4 projet : organisateur de fichiers ou todo CLI\n\n45 min / jour > 5 h le dimanche. Dis ton niveau, j'adapte.\n\nOn creuse un point en particulier ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "opinion",
+      "ok": false,
+      "intent": "chat",
+      "confidence": 0.66,
+      "text": "Là je préfère ne pas inventer. Dis-m'en un peu plus : le but, et ce que tu as déjà essayé.",
+      "misses": [
+        "missing one of: html | python | selon | dépend | commenc"
+      ],
+      "needsWeb": false
+    },
+    {
+      "id": "short-follow",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "On était sur **Git**.\n\nTu veux que j'approfondisse, que je donne un exemple, ou qu'on passe à l'action ?\n\n**Git**\n\n1. **But** — Historique du code.\n2. **Commit** — Snapshot nommé.\n3. **Branche** — Ligne parallèle.\n4. **Merge** — Réintégrer.\n5. **Remote** — Clone/push vers GitHub etc.\n\nExemple : Commits fréquents + messages clairs = debug plus simple.\n\nWorkflow débutant ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "multi",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.74,
+      "text": "**API**\n\n1. **Idée** — Interface entre systèmes.\n2. **HTTP** — GET lit, POST crée…\n3. **JSON** — Format d'échange fréquent.\n4. **Auth** — Clés, tokens, OAuth.\n5. **Erreurs** — 4xx client, 5xx serveur.\n\nExemple : GET /users/42 → profil JSON.\n\nDesigner une mini-API ?\n\nOn va le prendre dans l'ordre.\n\n**1. Ce que tu demandes**\non l'utilise ?\n\n**2. Contraintes**\nRien d'explicite — je reste simple.\n\n**3. Enchaînement**\n1. Reformuler le problème en une phrase.\n2. Séparer faits, contraintes et inconnues.\n3. Proposer deux voies concrètes.\n4. Recommander la plus simple qui avance vraiment.\n\n**Prochaine action**\nCommence par l'étape 1, concrètement. Envoie-moi le résultat, je corrige le tir.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "french-sms",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.65,
+      "text": "**API**\n\n1. **Idée** — Interface entre systèmes.\n2. **HTTP** — GET lit, POST crée…\n3. **JSON** — Format d'échange fréquent.\n4. **Auth** — Clés, tokens, OAuth.\n5. **Erreurs** — 4xx client, 5xx serveur.\n\nExemple : GET /users/42 → profil JSON.\n\nDesigner une mini-API ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "history",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.95,
+      "text": "**Révolution française**\n\n1. **Causes** — Crise fiscale, inégalités, Lumières.\n2. **1789** — États généraux, Bastille.\n3. **Déclaration** — Droits de l'homme et du citoyen.\n4. **Radicalisation** — République, Terreur.\n5. **Héritage** — Souveraineté nationale, droit moderne.\n\nExemple : La Bastille devient symbole contre l'arbitraire.\n\nChronologie ou Napoléon ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "science-moon",
+      "ok": true,
+      "intent": "reason",
+      "confidence": 0.8,
+      "text": "Pourquoi **La Lune** ?\n\nUnique satellite naturel de la Terre.\n\n• **Orbite** — Environ 27 jours pour un tour sidéral.\n• **Phases** — Liées à l'éclairage par le Soleil.\n• **Marées** — Son attraction contribue aux marées.\n\nUne éclipse de Lune : la Terre passe entre Soleil et Lune.\n\nTu veux que j'aille plus loin ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "honesty-cutoff",
+      "ok": false,
+      "intent": "learn",
+      "confidence": 0.8,
+      "text": "**Méthode pour apprendre**\n\n1. Un objectif visible\n2. Un concept par jour\n3. Reproduire sans regarder\n4. Mini projet dès J7\n\nDis la techno, je sors le plan 30 jours.\n\nOn creuse un point en particulier ?",
+      "misses": [
+        "missing one of: ne sais | pas | incertain | prédi | impossible | modèle | recherche"
+      ],
+      "needsWeb": false
+    },
+    {
+      "id": "coding-js",
+      "ok": true,
+      "intent": "text",
+      "confidence": 0.8,
+      "text": "**Message efficace**\n\n1. Accroche\n2. Faits + demande\n3. Prochaine étape\n\nEnvoie destinataire, ton, et points clés.\n\nTu veux que j'aille plus loin ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "advice-budget",
+      "ok": true,
+      "intent": "explain",
+      "confidence": 0.75,
+      "text": "**Finance perso**\n\n1. **Budget** — Tracker 30 jours revenus/charges.\n2. **Urgence** — 3–6 mois de dépenses.\n3. **Inflation** — L'argent dort perd du pouvoir d'achat.\n4. **Investir** — Horizon long, diversification.\n5. **Risque** — Rendement espéré ↔ volatilité.\n\nExemple : Versements auto > timing de marché.\n\nBudget, dettes ou ETF (général) ?",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "smalltalk-bye",
+      "ok": true,
+      "intent": "farewell",
+      "confidence": 0.8,
+      "text": "Ciao. On reprendra le fil.",
+      "misses": [],
+      "needsWeb": false
+    },
+    {
+      "id": "clarify",
+      "ok": true,
+      "intent": "generic",
+      "confidence": 0.28,
+      "text": "Je n'ai pas encore de fiche précise là-dessus. Tu peux reformuler en une phrase, ou me donner le contexte ?",
+      "misses": [],
+      "needsWeb": false
+    }
+  ]
+}
