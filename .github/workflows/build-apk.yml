@@ -63,6 +63,9 @@ jobs:
       - name: Run Hexa engine harness
         run: node tests/hexa-harness.js
 
+      - name: Run French answer eval
+        run: node tests/eval-runner.js ci tests/eval-ci.json
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 

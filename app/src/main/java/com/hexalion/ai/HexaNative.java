@@ -349,12 +349,13 @@ public class HexaNative {
 
     private InferenceParameters inference(String prompt) {
         return new InferenceParameters(prompt)
-                .withNPredict(512)
+                .withNPredict(768)
                 .withTemperature(0.7f)
-                .withTopP(0.9f)
-                .withTopK(40)
-                .withMinP(0.05f)
-                .withRepeatPenalty(1.08f)
+                .withTopP(0.8f)
+                .withTopK(20)
+                .withMinP(0.0f)
+                .withRepeatPenalty(1.05f)
+                .withPresencePenalty(0.4f)
                 .withCachePrompt(true)
                 .withStopStrings("<|im_end|>", "<|endoftext|>", "<|im_start|>");
     }

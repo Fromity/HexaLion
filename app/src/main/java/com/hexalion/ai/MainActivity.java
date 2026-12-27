@@ -1,15 +1,21 @@
 package com.hexalion.ai;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
@@ -19,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
     private HexaNative hexaNative;
+    private PermissionRequest pendingMicRequest;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -26,8 +33,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.parseColor("#0B0D12"));
-        getWindow().setNavigationBarColor(Color.parseColor("#0B0D12"));
+        getWindow().setStatusBarColor(Color.parseColor("#0D0D0F"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0D0D0F"));
         WindowInsetsControllerCompat insets =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (insets != null) {
@@ -37,7 +44,7 @@ public class MainActivity extends AppCompatActivity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0B0D12"));
+        webView.setBackgroundColor(Color.parseColor("#0D0D0F"));
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -58,7 +65,24 @@ public class MainActivity extends AppCompatActivity {
         } catch (Throwable ignored) {
         }
 
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(request.getResources());
+                    } else {
+                        pendingMicRequest = request;
+                        ActivityCompat.requestPermissions(
+                                MainActivity.this,
+                                new String[]{Manifest.permission.RECORD_AUDIO},
+                                42
+                        );
+                    }
+                });
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -72,6 +96,18 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != 42 || pendingMicRequest == null) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            pendingMicRequest.grant(pendingMicRequest.getResources());
+        } else {
+            pendingMicRequest.deny();
+        }
+        pendingMicRequest = null;
     }
 
     @Override

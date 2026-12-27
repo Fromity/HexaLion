@@ -1,8 +1,6 @@
 (function (root) {
   "use strict";
 
-  var U = root.HexaUtil;
-
   function clipMsg(s, n) {
     s = String(s || "").replace(/<\/?think>/g, "").trim();
     return s.length > n ? s.slice(0, n) + "…" : s;
@@ -15,6 +13,18 @@
     return msgs.slice(-(maxTurns || 10));
   }
 
+  function summarizeOlder(history, keep) {
+    var msgs = (history || []).filter(function (m) {
+      return m && (m.role === "user" || m.role === "assistant") && m.content;
+    });
+    if (msgs.length <= keep) return { older: "", recent: msgs };
+    var older = msgs.slice(0, msgs.length - keep);
+    var bits = older.map(function (m) {
+      return (m.role === "user" ? "Utilisateur" : "Hexa 1") + " : " + clipMsg(m.content, 140);
+    });
+    return { older: bits.join(" | "), recent: msgs.slice(-keep) };
+  }
+
   function kbContext(userText) {
     if (!root.HexaKB) return "";
     var hit = root.HexaKB.lookup(userText, { minScore: 6 });
@@ -24,33 +34,50 @@
 
   function buildSystem(opts) {
     opts = opts || {};
-    var sys = opts.system || "Tu es Hexa 1, assistant local d'HexaLion AI. Tu parles français, naturellement, clairement, sans inventer.";
+    var extra = [];
+    extra.push("Tu es Hexa 1, l'assistant local d'Hexalion. Tu réponds d'abord en français.");
+    extra.push("Ton chaleureux, clair, direct. Adapte la longueur à la question : court si la question est simple, plus développé si elle demande une explication, un plan ou du code.");
+    extra.push("Utilise le markdown quand il aide : listes, titres courts, blocs de code. Pas de remplissage.");
+    extra.push("Si une information manque ou est incertaine, dis-le. N'invente ni faits, ni chiffres, ni sources.");
+    extra.push("Si des résultats web sont fournis, appuie-toi dessus et cite les sources par leur titre. N'invente pas d'URL.");
+    extra.push("Tiens compte du fil de conversation. Ne répète pas la question. Termine la réponse, sans la couper au milieu.");
     var mem = opts.memory ? root.HexaMemory.summary(opts.memory) : "";
     var kb = kbContext(opts.userText || "");
-    var extra = [];
-    extra.push("Tu es Hexa 1, assistant local d'HexaLion. Réponds en français, ton humain, phrases naturelles.");
-    extra.push("Si une info manque, dis-le. N'invente pas de faits.");
-    extra.push("Tiens compte du fil de conversation et des faits utilisateur.");
-    extra.push("Si des résultats web sont fournis, appuie-toi dessus et mentionne les sources.");
     if (mem) extra.push("Mémoire : " + mem);
     if (kb) extra.push(kb);
+    if (opts.olderSummary) extra.push("Résumé des tours plus anciens : " + opts.olderSummary);
     if (opts.webContext) extra.push(opts.webContext);
-    if (opts.localHint) extra.push("Piste du moteur local : " + clipMsg(opts.localHint, 400));
-    return sys + "\n\n" + extra.join("\n");
+    if (opts.localHint) extra.push("Piste du moteur local, à corriger si elle est faible : " + clipMsg(opts.localHint, 280));
+    return extra.join("\n");
+  }
+
+  function budgetHistory(history, maxChars) {
+    var packed = summarizeOlder(history, 8);
+    var recent = packed.recent;
+    var total = 0;
+    var kept = [];
+    for (var i = recent.length - 1; i >= 0; i--) {
+      var piece = clipMsg(recent[i].content, 900);
+      if (total + piece.length > (maxChars || 2800) && kept.length) break;
+      kept.unshift({ role: recent[i].role, content: piece });
+      total += piece.length;
+    }
+    return { older: packed.older, recent: kept };
   }
 
   function buildQwenPrompt(opts) {
     opts = opts || {};
+    var packed = budgetHistory(opts.history, opts.maxChars || 2800);
+    opts.olderSummary = packed.older;
     var system = buildSystem(opts);
-    var history = recentHistory(opts.history, opts.maxTurns || 10);
     var chunks = [];
     chunks.push("<|im_start|>system\n" + system + "<|im_end|>");
-    history.forEach(function (m) {
+    packed.recent.forEach(function (m) {
       var role = m.role === "assistant" ? "assistant" : "user";
-      chunks.push("<|im_start|>" + role + "\n" + clipMsg(m.content, 700) + "<|im_end|>");
+      chunks.push("<|im_start|>" + role + "\n" + m.content + "<|im_end|>");
     });
-    if (!history.length && opts.userText) {
-      chunks.push("<|im_start|>user\n" + clipMsg(opts.userText, 700) + "<|im_end|>");
+    if (!packed.recent.length && opts.userText) {
+      chunks.push("<|im_start|>user\n" + clipMsg(opts.userText, 900) + "<|im_end|>");
     }
     chunks.push("<|im_start|>assistant\n");
     return chunks.join("\n");
@@ -84,10 +111,11 @@
 
   function enrichApiMessages(opts) {
     opts = opts || {};
+    var packed = budgetHistory(opts.history, 4000);
+    opts.olderSummary = packed.older;
     var system = buildSystem(opts);
-    var history = recentHistory(opts.history, 16);
     return [{ role: "system", content: system }].concat(
-      history.map(function (m) {
+      packed.recent.map(function (m) {
         return { role: m.role, content: m.content };
       })
     );

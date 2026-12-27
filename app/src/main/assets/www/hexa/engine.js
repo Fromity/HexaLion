@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  var VERSION = "8.0";
+  var VERSION = "8.1";
   var NAME = "Hexa 1";
 
   function U() { return root.HexaUtil; }
@@ -79,7 +79,7 @@
     }
 
     if (intent.name === "greet") return { text: N().greet(mem, raw), subject: null, intent: "greet", confidence: intent.confidence };
-    if (intent.name === "thanks") return { text: N().thanks(raw) + " " + N().closing(mem, raw), subject: mem.lastSubject, intent: "thanks", confidence: intent.confidence };
+    if (intent.name === "thanks") return { text: N().thanks(raw), subject: mem.lastSubject, intent: "thanks", confidence: intent.confidence };
     if (intent.name === "farewell") return { text: N().farewell(raw), subject: null, intent: "farewell", confidence: intent.confidence };
     if (intent.name === "identity") return { text: identityText(), subject: "Hexa 1", intent: "identity", confidence: 0.95 };
     if (intent.name === "help") return { text: helpText(), subject: "aide", intent: "help", confidence: 0.9 };
@@ -94,7 +94,25 @@
 
     var math = S().tryMath(folded) || S().tryMath(raw.toLowerCase());
     if (math && (intent.name === "math" || /\d/.test(raw))) {
-      return { text: math + "\n\nTu veux la méthode, ou un autre calcul ?", subject: "calcul", intent: "math", confidence: 0.9 };
+      return { text: math, subject: "calcul", intent: "math", confidence: 0.9 };
+    }
+
+    if (/\b(quel sera|predi|prediction|cours exact|prix demain|demain le cours)\b/.test(folded) || (/\b(bitcoin|crypto|bourse)\b/.test(folded) && /\b(demain|futur|sera)\b/.test(folded))) {
+      return {
+        text: "Je ne peux pas prédire un cours exact, et je ne vais pas inventer un chiffre. Un prix futur reste incertain.\n\nPour un cours actuel, active la recherche web. Pour le fonctionnement, je peux expliquer Bitcoin sans donner de prévision.",
+        subject: "prédiction",
+        intent: "generic",
+        confidence: 0.8,
+      };
+    }
+
+    if (/\b(maire|president|premier ministre|population|actualite|news|dernieres nouvelles)\b/.test(folded) && /\b(lyon|paris|marseille|france|aujourd|maintenant|actuel|recherche)\b/.test(folded)) {
+      return {
+        text: "Pour une info actuelle sur **" + raw.replace(/[?!.]+$/, "") + "**, je n'ai pas de source à jour hors ligne.\n\nActive **Rechercher sur le web**, ou charge le modèle Hexa 1 · 4B. Je ne vais pas inventer un nom ou un chiffre.",
+        subject: "actualité",
+        intent: "generic",
+        confidence: 0.7,
+      };
     }
 
     var wp = R().wordProblem(raw);
@@ -106,7 +124,7 @@
         return { text: why, subject: mem.lastSubject, intent: "reason", confidence: 0.75 };
       }
       if (kbHit) {
-        return { text: K().render(kbHit.card) + "\n\n" + N().closing(mem, raw), subject: kbHit.card.title, intent: "explain", confidence: kbHit.confidence };
+        return { text: K().render(kbHit.card), subject: kbHit.card.title, intent: "explain", confidence: kbHit.confidence };
       }
       if (mem.lastSubject) {
         return {
@@ -171,7 +189,7 @@
       };
     }
 
-    if (intent.name === "text") {
+    if (intent.name === "text" || /reformul/.test(folded)) {
       return { text: S().textHelp(folded), subject: "rédaction", intent: "text", confidence: 0.8 };
     }
 
@@ -202,10 +220,12 @@
       return { text: S().learnPath(folded), subject: "apprentissage", intent: "learn", confidence: 0.8 };
     }
 
-    if (intent.name === "compare") {
+    if (intent.name === "compare" || intent.name === "opinion" || /html/.test(folded) && /python/.test(folded)) {
       var c = S().compareThings(folded);
-      if (c) return { text: c + "\n\nTon critère principal, c'est quoi : simplicité, emploi, perf ?", subject: "comparaison", intent: "compare", confidence: 0.86 };
-      return { text: "Dis-moi les 2 éléments à comparer, et ton critère (vitesse, simplicité, budget…).", subject: "comparaison", intent: "compare", confidence: 0.6 };
+      if (c) return { text: c, subject: "comparaison", intent: "compare", confidence: 0.86 };
+      if (intent.name === "compare") {
+        return { text: "Dis-moi les 2 éléments à comparer, et ton critère (vitesse, simplicité, budget…).", subject: "comparaison", intent: "compare", confidence: 0.6 };
+      }
     }
 
     if (kbHit && intent.name !== "chat" && intent.name !== "greet") {
@@ -219,9 +239,7 @@
       var hit2 = K().lookup(topic2 || raw);
       if (hit2) return { text: K().render(hit2.card), subject: hit2.card.title, intent: "explain", confidence: hit2.confidence };
       return {
-        text:
-          "Sur **" + (topic2 || "ce sujet") + "**, je n'ai pas de fiche assez précise pour inventer.\n\n" +
-          "Donne-moi le niveau (débutant / inter) et ce que tu veux en faire — comprendre, coder, ou décider.",
+        text: N().unknown(raw),
         subject: topic2 || "explication",
         intent: "explain",
         confidence: 0.45,
@@ -270,8 +288,8 @@
     if (resolved.followup && intent.name === "generic") intent.name = "follow";
 
     var earlyMath = S().tryMath(intent.folded) || S().tryMath(raw.toLowerCase());
-    if (earlyMath && (intent.name === "math" || /\d+\s*[\+\-\*\/x×]\s*\d+/.test(raw))) {
-      var mathText = earlyMath + "\n\nTu veux la méthode, ou un autre calcul ?";
+    if (earlyMath && (intent.name === "math" || /\d+\s*[\+\-\*\/x×%]\s*\d+/.test(raw) || /\d+\s*%/.test(raw))) {
+      var mathText = earlyMath;
       M().afterReply(mem, "math", "calcul", mathText);
       return { text: mathText, memory: mem, intent: "math", confidence: 0.9, version: VERSION };
     }
@@ -302,11 +320,8 @@
     }
 
     var text = N().soften(result.text);
-    if (["greet", "thanks", "farewell", "math", "memory", "identity", "help", "chat"].indexOf(result.intent) === -1) {
-      var alreadyAsks = /\?\s*$/.test(text.trim());
-      if (!alreadyAsks && text.length < 380 && result.confidence >= 0.75 && result.intent !== "chat") {
-        text = text + "\n\n" + N().closing(mem, raw + mem.turn);
-      }
+    if (result.confidence < 0.5 && result.intent === "generic") {
+      text = N().unknown(raw);
     }
 
     M().afterReply(mem, result.intent, result.subject, text);

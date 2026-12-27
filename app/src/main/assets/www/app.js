@@ -1,12 +1,7 @@
 (() => {
   const MODEL_NAME = "Hexa 1";
-  const MODEL_VER = (window.HexaEngine && window.HexaEngine.VERSION) || "8.0";
   const STORAGE_KEY = "hexalion_v2";
-
-  const DEFAULT_SYSTEM = `Tu es Hexa 1, le chatbot d'HexaLion AI.
-Tu discutes naturellement en français, tu es direct, utile, un peu cash.
-Tu expliques clairement, tu poses des questions de suivi, tu codes quand on te le demande.
-Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
+  const DEFAULT_SYSTEM = "Tu es Hexa 1, assistant local d'Hexalion. Français, clair, chaleureux, sans inventer.";
 
   const $ = (sel) => document.querySelector(sel);
   const messagesEl = $("#messages");
@@ -20,19 +15,18 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   const sidebarOverlay = $("#sidebarOverlay");
   const settingsModal = $("#settingsModal");
   const modelLabel = $("#modelLabel");
-  const installBtn = $("#installBtn");
+  const modelMenu = $("#modelMenu");
+  const webChip = $("#webChip");
+  const scrollBottomBtn = $("#scrollBottomBtn");
 
   let state = loadState();
   let currentId = state.chats[0]?.id || null;
   let streaming = false;
-  let deferredPrompt = null;
-  let mlcEngine = null;
-  let mlcLoading = false;
-  let mlcReady = false;
-  let mlcProgress = 0;
-  let mlcError = null;
+  let stopRequested = false;
   let nativeDownload = { active: false, pct: 0, text: "" };
   let pendingNative = null;
+  let menuChatId = null;
+  let stickToBottom = true;
 
   window.HexaEvents = {
     onDownloadProgress(pct, text) {
@@ -41,13 +35,8 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     },
     onDownloadDone(ok, err) {
       nativeDownload.active = false;
-      if (ok) {
-        nativeDownload.pct = 100;
-        nativeDownload.text = "Téléchargé";
-        tryLoadNative();
-      } else {
-        nativeDownload.text = err || "Échec du téléchargement";
-      }
+      nativeDownload.text = ok ? "Téléchargé" : (err || "Échec du téléchargement");
+      if (ok) tryLoadNative();
       updateModelLabel();
     },
     onNativeToken(id, token) {
@@ -66,41 +55,50 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) return normalize(JSON.parse(raw));
     } catch (_) {}
-    try {
-      const legacy = localStorage.getItem("hexalion_v1");
-      if (legacy) {
-        const s = JSON.parse(legacy);
-        s.settings = s.settings || {};
-        s.settings.mode = s.settings.mode || "local";
-        return s;
-      }
-    } catch (_) {}
-    return {
-      settings: {
-        mode: "local",
-        localModel: "qwen2.5-5b-q4",
-        apiBase: "https://api.openai.com/v1",
-        apiKey: "",
-        model: "gpt-4o-mini",
-        systemPrompt: DEFAULT_SYSTEM,
-        webSearch: true,
-        theme: "dark",
-      },
-      chats: [],
-    };
+    return normalize({ settings: {}, chats: [] });
+  }
+
+  function normalize(s) {
+    s = s || {};
+    s.settings = Object.assign({
+      mode: "local",
+      apiBase: "",
+      apiKey: "",
+      model: "",
+      systemPrompt: DEFAULT_SYSTEM,
+      webSearch: true,
+      theme: "system",
+    }, s.settings || {});
+    s.chats = Array.isArray(s.chats) ? s.chats : [];
+    return s;
   }
 
   function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const raw = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, raw);
+    try {
+      const req = indexedDB.open("hexalion", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("kv");
+      req.onsuccess = () => {
+        const tx = req.result.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(raw, STORAGE_KEY);
+      };
+    } catch (_) {}
+  }
+
+  function resolvedTheme() {
+    const t = state.settings.theme || "system";
+    if (t === "light" || t === "dark") return t;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   }
 
   function applyTheme() {
-    const theme = state.settings.theme === "light" ? "light" : "dark";
+    const theme = resolvedTheme();
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#f6f3ee" : "#0B0D12");
+    if (meta) meta.setAttribute("content", theme === "light" ? "#ffffff" : "#0d0d0f");
   }
 
   function uid() {
@@ -114,7 +112,7 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   function ensureChat() {
     let chat = currentChat();
     if (!chat) {
-      chat = { id: uid(), title: "Nouvelle discussion", messages: [], memory: null, updatedAt: Date.now() };
+      chat = { id: uid(), title: "Nouveau chat", messages: [], memory: null, updatedAt: Date.now() };
       state.chats.unshift(chat);
       currentId = chat.id;
       saveState();
@@ -126,18 +124,13 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   }
 
   function nativeReady() {
-    try {
-      return !!(window.HexaNative && window.HexaNative.ready && window.HexaNative.ready());
-    } catch (_) {
-      return false;
-    }
+    try { return !!(window.HexaNative && window.HexaNative.ready && window.HexaNative.ready()); }
+    catch (_) { return false; }
   }
 
   function nativeStatus() {
     try {
-      if (window.HexaNative && window.HexaNative.statusJson) {
-        return JSON.parse(window.HexaNative.statusJson());
-      }
+      if (window.HexaNative && window.HexaNative.statusJson) return JSON.parse(window.HexaNative.statusJson());
     } catch (_) {}
     return {};
   }
@@ -154,17 +147,14 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
         }
         return !!window.HexaNative.loadDefault();
       }
-    } catch (e) {
-      console.warn(e);
-    }
+    } catch (e) { console.warn(e); }
     return false;
   }
 
   function startNativeDownload() {
     if (!window.HexaNative || !window.HexaNative.downloadDefaultModel) {
-      state.settings.mode = "ondevice";
-      saveState();
-      loadOnDeviceModel();
+      nativeDownload.text = "Téléchargement disponible dans l'app Android.";
+      updateModelLabel();
       return;
     }
     if (window.HexaNative.modelFilePresent && window.HexaNative.modelFilePresent()) {
@@ -178,187 +168,204 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   }
 
   function updateModelLabel() {
-    const mode = state.settings.mode || "local";
+    modelLabel.textContent = MODEL_NAME;
     const st = nativeStatus();
-    if (nativeReady()) {
-      modelLabel.textContent = MODEL_NAME + " · 4B";
-    } else if (mode === "api" && state.settings.apiKey && state.settings.apiKey.trim()) {
-      modelLabel.textContent = state.settings.model || "API cloud";
-    } else if (mode === "ondevice") {
-      if (mlcReady) modelLabel.textContent = "WebLLM · prêt";
-      else if (mlcLoading) modelLabel.textContent = "WebLLM · " + Math.round(mlcProgress) + "%";
-      else modelLabel.textContent = "WebLLM · non chargé";
-    } else {
-      modelLabel.textContent = MODEL_NAME + " · v" + MODEL_VER;
-    }
-
-    const title = document.getElementById("bannerTitle");
-    const status = document.getElementById("bannerStatus");
-    const banner = document.getElementById("modelBanner");
-    if (title && status) {
-      if (nativeReady()) {
-        title.textContent = "Hexa 1 · 4B prêt";
-        status.textContent = "Inférence native active. Le moteur local reste le filet de sécurité.";
-        if (banner) banner.classList.add("hidden");
-      } else if (nativeDownload.active) {
-        title.textContent = "Téléchargement Hexa 1 · 4B";
-        status.textContent = (nativeDownload.pct || 0) + "% — " + (nativeDownload.text || "");
-        if (banner) banner.classList.remove("hidden");
-      } else if (st.downloaded) {
-        title.textContent = "Modèle téléchargé";
-        status.textContent = nativeDownload.text || "Charge Hexa 1 4B pour l'inférence native.";
-        if (banner) banner.classList.remove("hidden");
-      } else {
-        title.textContent = "Hexa 1 · 4B";
-        status.textContent = "Télécharge Qwen3-4B (~2,5 Go) une fois. Hexa 1 local répond déjà hors ligne.";
-        if (banner) banner.classList.remove("hidden");
-      }
-    }
-    const tracks = [
-      ["progressTrack", "progressFill", nativeDownload.active || mlcLoading],
-      ["settingsProgressTrack", "settingsProgressFill", nativeDownload.active || mlcLoading],
-    ];
-    tracks.forEach(([tid, fid, on]) => {
-      const track = document.getElementById(tid);
-      const fill = document.getElementById(fid);
-      if (!track || !fill) return;
-      if (on) {
+    const status = $("#modelMenuStatus");
+    const statusText = $("#modelStatusText");
+    let line = "Moteur local actif. Le modèle 4B n'est pas chargé.";
+    if (nativeReady()) line = "Modèle natif 4B chargé.";
+    else if (nativeDownload.active) line = (nativeDownload.pct || 0) + "% — " + (nativeDownload.text || "");
+    else if (st.downloaded) line = "Modèle téléchargé, pas encore chargé.";
+    else if (nativeDownload.text) line = nativeDownload.text;
+    if (status) status.textContent = line;
+    if (statusText) statusText.textContent = line;
+    const track = $("#settingsProgressTrack");
+    const fill = $("#settingsProgressFill");
+    if (track && fill) {
+      if (nativeDownload.active) {
         track.classList.remove("hidden");
-        fill.style.width = Math.max(2, Math.min(100, nativeDownload.active ? nativeDownload.pct : mlcProgress)) + "%";
-      } else {
-        track.classList.add("hidden");
-      }
-    });
-    const statusText = document.getElementById("modelStatusText");
-    if (statusText) {
-      if (nativeReady()) statusText.textContent = "Modèle chargé. Threads adaptés au téléphone, contexte 2048.";
-      else if (nativeDownload.active) statusText.textContent = nativeDownload.text || "Téléchargement en cours…";
-      else if (st.downloaded) statusText.textContent = "Fichier présent. Appuie pour charger le modèle en mémoire.";
-      else statusText.textContent = "Qwen3-4B-Instruct Q4_K_M · ~2,5 Go · hors ligne après téléchargement.";
+        fill.style.width = Math.max(2, Math.min(100, nativeDownload.pct || 0)) + "%";
+      } else track.classList.add("hidden");
     }
+    webChip.setAttribute("aria-pressed", state.settings.webSearch ? "true" : "false");
+  }
+
+  function openSidebar(open) {
+    sidebar.classList.toggle("open", open);
+    sidebarOverlay.classList.toggle("open", open);
+  }
+
+  function groupLabel(ts) {
+    const d = new Date(ts || Date.now());
+    const now = new Date();
+    const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = (start(now) - start(d)) / 86400000;
+    if (diff <= 0) return "Aujourd'hui";
+    if (diff === 1) return "Hier";
+    if (diff < 7) return "7 derniers jours";
+    if (diff < 30) return "30 derniers jours";
+    return "Plus ancien";
   }
 
   function renderChatList() {
+    const q = ($("#chatSearch").value || "").trim().toLowerCase();
+    const chats = state.chats
+      .filter((c) => !q || (c.title || "").toLowerCase().includes(q) || (c.messages || []).some((m) => (m.content || "").toLowerCase().includes(q)))
+      .slice()
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     chatListEl.innerHTML = "";
-    if (!state.chats.length) {
-      const empty = document.createElement("p");
-      empty.style.cssText = "padding:12px;color:var(--text-muted);font-size:13px;";
-      empty.textContent = "Aucune discussion.";
-      chatListEl.appendChild(empty);
-      return;
-    }
-    state.chats.forEach((chat) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chat-item" + (chat.id === currentId ? " active" : "");
-      const title = document.createElement("span");
-      title.textContent = chat.title || "Discussion";
-      const del = document.createElement("button");
-      del.type = "button";
-      del.className = "del";
-      del.title = "Supprimer";
-      del.textContent = "×";
-      del.addEventListener("click", (e) => {
+    let last = "";
+    chats.forEach((chat) => {
+      const g = groupLabel(chat.updatedAt);
+      if (g !== last) {
+        const h = document.createElement("div");
+        h.className = "chat-group";
+        h.textContent = g;
+        chatListEl.appendChild(h);
+        last = g;
+      }
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "chat-item" + (chat.id === currentId ? " active" : "");
+      row.innerHTML = `<span>${escapeHtml(chat.title || "Nouveau chat")}</span>`;
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "chat-more";
+      more.setAttribute("aria-label", "Options");
+      more.textContent = "⋯";
+      more.addEventListener("click", (e) => {
         e.stopPropagation();
-        deleteChat(chat.id);
+        menuChatId = chat.id;
+        $("#chatMenu").classList.remove("hidden");
       });
-      btn.appendChild(title);
-      btn.appendChild(del);
-      btn.addEventListener("click", () => {
+      row.appendChild(more);
+      let pressTimer = null;
+      row.addEventListener("pointerdown", () => {
+        pressTimer = setTimeout(() => {
+          menuChatId = chat.id;
+          $("#chatMenu").classList.remove("hidden");
+        }, 520);
+      });
+      row.addEventListener("pointerup", () => clearTimeout(pressTimer));
+      row.addEventListener("pointerleave", () => clearTimeout(pressTimer));
+      row.addEventListener("click", () => {
         currentId = chat.id;
-        renderMessages();
         renderChatList();
-        closeSidebar();
+        renderMessages();
+        openSidebar(false);
       });
-      chatListEl.appendChild(btn);
+      chatListEl.appendChild(row);
     });
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function formatContent(text) {
-    let html = escapeHtml(text);
-    const blocks = [];
-    html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
-      const i = blocks.length;
-      blocks.push(`<pre><code>${code.trim()}</code></pre>`);
-      return `@@BLOCK${i}@@`;
+    let s = escapeHtml(text || "");
+    s = s.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+      return `<pre data-lang="${lang || ""}"><button type="button" class="copy-code">Copier</button><code>${code}</code></pre>`;
     });
-    html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    html = html.replace(/\n/g, "<br/>");
-    blocks.forEach((b, i) => { html = html.replace(`@@BLOCK${i}@@`, b); });
-    return html;
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|\n)### (.+)/g, "$1<strong>$2</strong>");
+    s = s.replace(/(^|\n)- (.+)/g, "$1• $2");
+    s = s.replace(/\n/g, "<br>");
+    return s;
   }
 
-  function renderCitations(bubble, sources) {
-    if (!sources || !sources.length) return;
-    const box = document.createElement("div");
-    box.className = "citations";
-    sources.slice(0, 4).forEach((s) => {
-      const a = document.createElement("a");
-      a.className = "cite";
-      a.href = s.url || "#";
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.innerHTML = `${escapeHtml(s.title || "Source")}<small>${escapeHtml(s.source || "")}</small>`;
-      box.appendChild(a);
+  function iconBtn(label, path) {
+    return `<button type="button" aria-label="${label}" title="${label}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${path}</svg></button>`;
+  }
+
+  function buildMessageEl(role, content, typing, meta) {
+    const el = document.createElement("article");
+    el.className = "msg " + role;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    if (typing) bubble.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+    else bubble.innerHTML = role === "user" ? escapeHtml(content).replace(/\n/g, "<br>") : formatContent(content);
+    el.appendChild(bubble);
+    if (role === "assistant" && !typing) {
+      if (meta && meta.sources && meta.sources.length) {
+        const cites = document.createElement("div");
+        cites.className = "citations";
+        meta.sources.slice(0, 4).forEach((src) => {
+          const a = document.createElement("a");
+          a.className = "cite";
+          a.href = src.url || "#";
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.innerHTML = `<strong>${escapeHtml(src.title || "Source")}</strong><small>${escapeHtml(src.snippet || src.url || "")}</small>`;
+          cites.appendChild(a);
+        });
+        el.appendChild(cites);
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.innerHTML =
+        iconBtn("Copier", '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>') +
+        iconBtn("Régénérer", '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v6h-6"/>') +
+        iconBtn("Utile", '<path d="M7 11v9H4v-9h3zm3 9h7.2a2 2 0 0 0 2-1.6l1.2-6A2 2 0 0 0 18.4 10H14l.6-3.2A2 2 0 0 0 12.7 4L10 11"/>') +
+        iconBtn("Pas utile", '<path d="M17 13V4h3v9h-3zm-3-9H6.8a2 2 0 0 0-2 1.6l-1.2 6A2 2 0 0 0 5.6 14H10l-.6 3.2A2 2 0 0 0 11.3 20L14 13"/>') +
+        iconBtn("Lire", '<path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>');
+      const buttons = actions.querySelectorAll("button");
+      if (meta && meta.feedback === "up") buttons[2].classList.add("on");
+      if (meta && meta.feedback === "down") buttons[3].classList.add("on");
+      buttons[0].onclick = () => navigator.clipboard && navigator.clipboard.writeText(content);
+      buttons[1].onclick = () => regenerateLast();
+      buttons[2].onclick = () => setFeedback(el, "up");
+      buttons[3].onclick = () => setFeedback(el, "down");
+      buttons[4].onclick = () => speak(content);
+      el.appendChild(actions);
+    }
+    el.addEventListener("click", (e) => {
+      const btn = e.target.closest(".copy-code");
+      if (!btn) return;
+      const code = btn.parentElement.querySelector("code");
+      if (code && navigator.clipboard) navigator.clipboard.writeText(code.textContent);
+      btn.textContent = "Copié";
     });
-    bubble.appendChild(box);
+    return el;
+  }
+
+  function setFeedback(el, value) {
+    const chat = currentChat();
+    if (!chat) return;
+    const assistants = [...messagesEl.querySelectorAll(".msg.assistant")];
+    const idx = assistants.indexOf(el);
+    const msgs = chat.messages.filter((m) => m.role === "assistant");
+    if (msgs[idx]) msgs[idx].feedback = value;
+    saveState();
+    renderMessages();
+  }
+
+  function speak(text) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text || "").replace(/[*_`#]/g, ""));
+    u.lang = "fr-FR";
+    window.speechSynthesis.speak(u);
   }
 
   function renderMessages() {
     const chat = currentChat();
-    messagesEl.querySelectorAll(".msg").forEach((n) => n.remove());
+    messagesEl.innerHTML = "";
     if (!chat || !chat.messages.length) {
+      messagesEl.appendChild(welcomeEl);
       welcomeEl.classList.remove("hidden");
       return;
     }
     welcomeEl.classList.add("hidden");
-    chat.messages.forEach((m) => {
-      const el = buildMessageEl(m.role, m.content);
-      if (m.sources) renderCitations(el.querySelector(".bubble"), m.sources);
-      messagesEl.appendChild(el);
-    });
-    scrollBottom();
+    chat.messages.forEach((m) => messagesEl.appendChild(buildMessageEl(m.role, m.content, false, m)));
+    scrollBottom(true);
   }
 
-  function buildMessageEl(role, content, isTyping = false) {
-    const row = document.createElement("div");
-    row.className = `msg ${role}`;
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    if (role === "user") {
-      avatar.textContent = "Toi";
-      avatar.style.fontSize = "10px";
-    } else {
-      const img = document.createElement("img");
-      img.src = "icon-mark.svg";
-      img.alt = "H1";
-      avatar.appendChild(img);
-    }
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-    if (isTyping) {
-      bubble.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
-    } else {
-      bubble.innerHTML = formatContent(content);
-    }
-    row.appendChild(avatar);
-    row.appendChild(bubble);
-    return row;
-  }
-
-  function scrollBottom() {
-    requestAnimationFrame(() => {
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    });
+  function scrollBottom(force) {
+    if (!force && !stickToBottom) return;
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    scrollBottomBtn.classList.add("hidden");
   }
 
   function autoResize() {
@@ -369,123 +376,45 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
 
   function localReply(chat) {
     const last = chat.messages[chat.messages.length - 1]?.content || "";
-    if (!window.HexaEngine) {
-      return { text: "Hexa 1 n'a pas pu démarrer le moteur local.", memory: chat.memory, intent: "generic", confidence: 0 };
+    if (window.HexaEngine) {
+      const result = window.HexaEngine.reply(last, chat.messages, chat.memory);
+      chat.memory = result.memory;
+      return result;
     }
-    const result = window.HexaEngine.reply(last, chat.messages, chat.memory);
-    chat.memory = result.memory;
-    return result;
-  }
-
-  function selectedLocalModel() {
-    return (state.settings && state.settings.localModel) || "qwen2.5-5b-q4";
-  }
-
-  async function loadOnDeviceModel() {
-    if (mlcLoading) return;
-    if (mlcReady && mlcEngine) {
-      updateModelLabel();
-      return;
-    }
-    mlcLoading = true;
-    mlcError = null;
-    mlcProgress = 0;
-    updateModelLabel();
-    try {
-      const webllm = await import("https://esm.run/@mlc-ai/web-llm");
-      const modelId = selectedLocalModel();
-      mlcEngine = await webllm.CreateMLCEngine(modelId, {
-        initProgressCallback: (p) => {
-          if (p && typeof p.progress === "number") mlcProgress = p.progress * 100;
-          updateModelLabel();
-        },
-      });
-      mlcReady = true;
-      mlcLoading = false;
-      saveState();
-      updateModelLabel();
-    } catch (err) {
-      mlcLoading = false;
-      mlcReady = false;
-      mlcEngine = null;
-      mlcError = (err && err.message) ? err.message.slice(0, 180) : String(err);
-      updateModelLabel();
-    }
+    return { text: "Moteur Hexa 1 indisponible.", intent: "generic", confidence: 0.1, memory: chat.memory };
   }
 
   async function maybeSearch(chat, local) {
     const last = chat.messages[chat.messages.length - 1]?.content || "";
     if (!state.settings.webSearch || !window.HexaSearch) return null;
-    const explicit = /\b(recherche|cherche sur internet|sur le web|actualit[eé]|news)\b/i.test(last);
-    if (!explicit && local && local.confidence >= 0.7 && local.intent !== "generic") return null;
     if (!window.HexaSearch.needsSearch(last, local && local.intent)) return null;
     try {
       const result = await window.HexaSearch.search(last);
+      if (result && result.ok && window.HexaSearch.relevant && !window.HexaSearch.relevant(result, last)) {
+        return null;
+      }
       if (result && result.ok) return result;
     } catch (_) {}
     return { ok: false, sources: [], summary: "", error: "offline" };
   }
 
-  async function onDeviceReply(chat, web) {
-    if (!mlcEngine || !mlcReady) throw new Error("Modèle on-device non chargé.");
-    const last = chat.messages[chat.messages.length - 1]?.content || "";
-    const messages = window.HexaPrompt.enrichApiMessages({
-      system: (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM,
-      memory: chat.memory,
-      history: chat.messages,
-      userText: last,
-      webContext: web && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
-    });
-    const result = await mlcEngine.chat.completions.create({ messages, temperature: 0.7, max_tokens: 512 });
-    const text = result.choices?.[0]?.message?.content;
-    if (!text) throw new Error("Réponse LLM vide.");
-    return String(text).trim();
-  }
-
-  async function apiReply(chat, web) {
-    const { apiKey, apiBase, model, systemPrompt } = state.settings;
-    const last = chat.messages[chat.messages.length - 1]?.content || "";
-    const base = (apiBase || "https://api.openai.com/v1").replace(/\/$/, "");
-    const messages = window.HexaPrompt.enrichApiMessages({
-      system: systemPrompt || DEFAULT_SYSTEM,
-      memory: chat.memory,
-      history: chat.messages,
-      userText: last,
-      webContext: web && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
-    });
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey.trim()}` },
-      body: JSON.stringify({ model: model || "gpt-4o-mini", messages, temperature: 0.7 }),
-    });
-    if (!res.ok) throw new Error(`API ${res.status}`);
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content;
-    if (!text) throw new Error("Réponse API vide.");
-    return text.trim();
-  }
-
   function nativePrompt(chat, local, web) {
     const last = chat.messages[chat.messages.length - 1]?.content || "";
     return window.HexaPrompt.buildQwenPrompt({
-      system: (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM,
+      system: DEFAULT_SYSTEM,
       memory: chat.memory,
       history: chat.messages,
       userText: last,
       localHint: local && local.text,
-      webContext: web && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
+      webContext: web && web.ok && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
     });
   }
 
   function nativeStream(prompt, onToken) {
     return new Promise((resolve) => {
       if (!window.HexaNative || !window.HexaNative.generateStream) {
-        try {
-          const result = window.HexaNative.generate(prompt);
-          resolve({ text: result || "", error: "" });
-        } catch (e) {
-          resolve({ text: "", error: String(e) });
-        }
+        try { resolve({ text: window.HexaNative.generate(prompt) || "", error: "" }); }
+        catch (e) { resolve({ text: "", error: String(e) }); }
         return;
       }
       const id = uid();
@@ -495,30 +424,21 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   }
 
   async function getReply(chat, typingBubble) {
-    const last = chat.messages[chat.messages.length - 1]?.content || "";
-    const mode = state.settings.mode || "local";
     const local = localReply(chat);
     const web = await maybeSearch(chat, local);
-    chat._lastSources = web && web.ok ? web.sources : null;
-
-    const attachSources = (text) => {
-      if (web && web.ok && window.HexaSearch) {
-        return text;
-      }
+    const sources = web && web.ok ? web.sources : null;
+    const note = (text) => {
       if (web && web.error === "offline" && state.settings.webSearch) {
-        return text + "\n\n_Recherche web indisponible (hors ligne ou réseau bloqué)._";
+        return text + "\n\n_Recherche web indisponible pour le moment._";
       }
       return text;
     };
 
-    if (nativeReady() || mode === "native") {
+    if (nativeReady() || state.settings.mode === "native") {
       if (!nativeReady()) tryLoadNative();
       if (nativeReady()) {
-        if (window.HexaPrompt.preferLocal(local) && !(web && web.ok)) {
-          return { text: attachSources(local.text), sources: chat._lastSources };
-        }
-        const prompt = nativePrompt(chat, local, web);
-        const streamed = await nativeStream(prompt, (buf) => {
+        if (window.HexaPrompt.preferLocal(local) && !(web && web.ok)) return { text: note(local.text), sources };
+        const streamed = await nativeStream(nativePrompt(chat, local, web), (buf) => {
           if (typingBubble) {
             typingBubble.innerHTML = formatContent(window.HexaPrompt.cleanNative(buf));
             scrollBottom();
@@ -526,238 +446,231 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
         });
         const cleaned = window.HexaPrompt.cleanNative(streamed.text);
         if (cleaned && !window.HexaPrompt.nativeFailed(cleaned) && streamed.error !== "cancelled") {
-          return { text: attachSources(cleaned), sources: chat._lastSources };
+          return { text: note(cleaned), sources };
         }
-        if (streamed.error === "cancelled" && cleaned) {
-          return { text: attachSources(cleaned + "\n\n_Génération arrêtée._"), sources: chat._lastSources };
-        }
+        if (streamed.error === "cancelled" && cleaned) return { text: note(cleaned + "\n\n_Génération arrêtée._"), sources };
       }
-      return { text: attachSources(local.text), sources: chat._lastSources };
-    }
-
-    if (mode === "api" && state.settings.apiKey && state.settings.apiKey.trim()) {
-      try {
-        return { text: attachSources(await apiReply(chat, web)), sources: chat._lastSources };
-      } catch (err) {
-        return { text: attachSources(local.text + "\n\n_Note : l'API a échoué. Réponse Hexa 1 de secours._"), sources: chat._lastSources };
-      }
-    }
-    if (mode === "ondevice") {
-      if (!mlcReady && !mlcLoading) await loadOnDeviceModel();
-      if (mlcReady) {
-        try {
-          return { text: attachSources(await onDeviceReply(chat, web)), sources: chat._lastSources };
-        } catch (err) {
-          return { text: attachSources(local.text + "\n\n_Note : WebLLM a échoué. Réponse Hexa 1 de secours._"), sources: chat._lastSources };
-        }
-      }
+      return { text: note(local.text), sources };
     }
 
     let text = local.text;
-    if (web && web.ok && web.summary) {
+    if (web && web.ok && web.summary && (!local.confidence || local.confidence < 0.7)) {
       text = web.summary;
     }
-    await new Promise((r) => setTimeout(r, 120));
-    return { text: attachSources(text), sources: chat._lastSources };
+    await new Promise((r) => setTimeout(r, 80));
+    return { text: note(text), sources };
   }
 
   async function streamInto(bubble, text) {
     bubble.innerHTML = "";
-    const chunk = Math.max(12, Math.floor(text.length / 40));
+    const chunk = Math.max(10, Math.floor(text.length / 36));
     let i = 0;
-    while (i < text.length) {
+    while (i < text.length && !stopRequested) {
       i = Math.min(text.length, i + chunk);
       bubble.innerHTML = formatContent(text.slice(0, i));
       scrollBottom();
-      await new Promise((r) => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 12));
     }
-    bubble.innerHTML = formatContent(text);
+    bubble.innerHTML = formatContent(stopRequested ? text.slice(0, i) : text);
+    return stopRequested ? text.slice(0, i) : text;
+  }
+
+  function setGenerating(on) {
+    streaming = on;
+    sendBtn.classList.toggle("hidden", on);
+    stopBtn.classList.toggle("hidden", !on);
+    sendBtn.disabled = on || !userInput.value.trim();
   }
 
   async function sendMessage(text) {
     const content = (text || userInput.value).trim();
     if (!content || streaming) return;
-
+    stopRequested = false;
     const chat = ensureChat();
-    welcomeEl.classList.add("hidden");
-    if (!chat.messages.length) {
-      chat.title = content.slice(0, 42) + (content.length > 42 ? "…" : "");
-    }
-
+    if (!chat.messages.length) chat.title = content.slice(0, 42) + (content.length > 42 ? "…" : "");
     chat.messages.push({ role: "user", content });
     chat.updatedAt = Date.now();
     userInput.value = "";
     autoResize();
     saveState();
     renderChatList();
-    messagesEl.appendChild(buildMessageEl("user", content));
-    scrollBottom();
+    renderMessages();
 
     const typingEl = buildMessageEl("assistant", "", true);
     messagesEl.appendChild(typingEl);
-    scrollBottom();
-    streaming = true;
-    sendBtn.disabled = true;
-    stopBtn?.classList.remove("hidden");
-
+    scrollBottom(true);
+    setGenerating(true);
+    const bubble = typingEl.querySelector(".bubble");
     try {
-      const bubble = typingEl.querySelector(".bubble");
       const reply = await getReply(chat, bubble);
-      if (!nativeReady()) await streamInto(bubble, reply.text);
-      else bubble.innerHTML = formatContent(reply.text);
-      renderCitations(bubble, reply.sources);
-      chat.messages.push({ role: "assistant", content: reply.text, sources: reply.sources || null });
+      let finalText = reply.text || "";
+      if (!nativeReady()) finalText = await streamInto(bubble, finalText);
+      else bubble.innerHTML = formatContent(finalText);
+      chat.messages.push({ role: "assistant", content: finalText, sources: reply.sources || null });
       chat.updatedAt = Date.now();
       saveState();
-      scrollBottom();
+      renderMessages();
     } catch (err) {
-      typingEl.remove();
-      messagesEl.appendChild(buildMessageEl("assistant", "Erreur : " + (err.message || String(err))));
-      scrollBottom();
+      const msg = "Je n'ai pas pu répondre. " + (err && err.message ? err.message : "");
+      chat.messages.push({ role: "assistant", content: msg });
+      saveState();
+      renderMessages();
     } finally {
-      streaming = false;
-      stopBtn?.classList.add("hidden");
+      setGenerating(false);
       autoResize();
     }
   }
 
+  async function regenerateLast() {
+    const chat = currentChat();
+    if (!chat || streaming) return;
+    if (chat.messages.length && chat.messages[chat.messages.length - 1].role === "assistant") chat.messages.pop();
+    const lastUser = [...chat.messages].reverse().find((m) => m.role === "user");
+    if (!lastUser) return;
+    chat.messages.pop();
+    saveState();
+    await sendMessage(lastUser.content);
+  }
+
   function newChat() {
     currentId = null;
-    renderMessages();
+    ensureChat();
     renderChatList();
-    closeSidebar();
+    renderMessages();
+    openSidebar(false);
     userInput.focus();
   }
 
-  function deleteChat(id) {
-    state.chats = state.chats.filter((c) => c.id !== id);
-    if (currentId === id) currentId = state.chats[0]?.id || null;
-    saveState();
-    renderMessages();
-    renderChatList();
+  function stopGeneration() {
+    stopRequested = true;
+    try { if (window.HexaNative && window.HexaNative.cancelGenerate) window.HexaNative.cancelGenerate(); } catch (_) {}
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  function startDictation() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      userInput.placeholder = "Dictée indisponible sur cet appareil";
+      return;
+    }
+    const rec = new SR();
+    rec.lang = "fr-FR";
+    rec.onresult = (e) => {
+      const said = e.results[0][0].transcript;
+      userInput.value = (userInput.value + " " + said).trim();
+      autoResize();
+    };
+    rec.start();
   }
 
   function openSettings() {
-    const modeEl = $("#engineMode");
-    const apiFields = $("#apiFields");
-    if (modeEl) modeEl.value = state.settings.mode || "local";
-    if (apiFields) apiFields.classList.toggle("hidden", (state.settings.mode || "local") !== "api");
-    if ($("#localModel") && state.settings.localModel) $("#localModel").value = state.settings.localModel;
-    if ($("#apiBase")) $("#apiBase").value = state.settings.apiBase || "";
-    if ($("#apiKey")) $("#apiKey").value = state.settings.apiKey || "";
-    if ($("#apiModel")) $("#apiModel").value = state.settings.model || "";
-    if ($("#systemPrompt")) $("#systemPrompt").value = state.settings.systemPrompt || DEFAULT_SYSTEM;
-    if ($("#themeSelect")) $("#themeSelect").value = state.settings.theme || "dark";
-    if ($("#webSearchToggle")) $("#webSearchToggle").checked = state.settings.webSearch !== false;
+    $("#themeSelect").value = state.settings.theme || "system";
+    $("#webSearchToggle").checked = !!state.settings.webSearch;
+    $("#engineMode").value = state.settings.mode === "native" || state.settings.mode === "api" ? state.settings.mode : "local";
+    $("#apiBase").value = state.settings.apiBase || "";
+    $("#apiKey").value = state.settings.apiKey || "";
+    $("#apiModel").value = state.settings.model || "";
+    $("#apiFields").classList.toggle("hidden", $("#engineMode").value !== "api");
     settingsModal.classList.remove("hidden");
-    closeSidebar();
     updateModelLabel();
   }
 
-  function closeSettings() {
-    settingsModal.classList.add("hidden");
-  }
-
-  function saveSettings() {
-    if ($("#engineMode")) state.settings.mode = $("#engineMode").value;
-    if ($("#localModel")) state.settings.localModel = $("#localModel").value;
-    if ($("#apiBase")) state.settings.apiBase = $("#apiBase").value.trim() || "https://api.openai.com/v1";
-    if ($("#apiKey")) state.settings.apiKey = $("#apiKey").value.trim();
-    if ($("#apiModel")) state.settings.model = $("#apiModel").value.trim() || "gpt-4o-mini";
-    if ($("#systemPrompt")) state.settings.systemPrompt = $("#systemPrompt").value.trim() || DEFAULT_SYSTEM;
-    if ($("#themeSelect")) state.settings.theme = $("#themeSelect").value;
-    if ($("#webSearchToggle")) state.settings.webSearch = $("#webSearchToggle").checked;
-    applyTheme();
-    saveState();
-    updateModelLabel();
-    closeSettings();
-    if (state.settings.mode === "ondevice" && !mlcReady && !mlcLoading) loadOnDeviceModel();
-    if (state.settings.mode === "native") startNativeDownload();
-  }
-
-  function openSidebar() {
-    sidebar.classList.add("open");
-    sidebarOverlay.classList.add("open");
-  }
-  function closeSidebar() {
-    sidebar.classList.remove("open");
-    sidebarOverlay.classList.remove("open");
-  }
-
-  chatForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    sendMessage();
-  });
-  userInput.addEventListener("input", autoResize);
-  userInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  });
-
-  $("#newChatBtn")?.addEventListener("click", newChat);
-  $("#menuBtn")?.addEventListener("click", openSidebar);
-  sidebarOverlay?.addEventListener("click", closeSidebar);
-  $("#settingsBtn")?.addEventListener("click", openSettings);
-  $("#topSettingsBtn")?.addEventListener("click", openSettings);
-  $("#saveSettings")?.addEventListener("click", saveSettings);
-  $("#themeBtn")?.addEventListener("click", () => {
-    state.settings.theme = state.settings.theme === "light" ? "dark" : "light";
-    applyTheme();
-    saveState();
-  });
-  stopBtn?.addEventListener("click", () => {
-    try { window.HexaNative && window.HexaNative.cancelGenerate && window.HexaNative.cancelGenerate(); } catch (_) {}
-  });
-  settingsModal?.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeSettings));
-  $("#engineMode")?.addEventListener("change", (e) => {
-    $("#apiFields")?.classList.toggle("hidden", e.target.value !== "api");
-  });
-  $("#clearDataBtn")?.addEventListener("click", () => {
-    if (confirm("Effacer l'historique local ?")) {
+  function bind() {
+    $("#menuBtn").onclick = () => openSidebar(true);
+    sidebarOverlay.onclick = () => openSidebar(false);
+    $("#newChatBtn").onclick = newChat;
+    $("#newChatTopBtn").onclick = newChat;
+    $("#settingsBtn").onclick = () => { openSidebar(false); openSettings(); };
+    $("#chatSearch").oninput = renderChatList;
+    $("#modelMenuBtn").onclick = () => modelMenu.classList.toggle("hidden");
+    modelMenu.querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => {
+        state.settings.mode = btn.dataset.mode;
+        saveState();
+        modelMenu.classList.add("hidden");
+        if (btn.dataset.mode === "native") startNativeDownload();
+        updateModelLabel();
+      };
+    });
+    webChip.onclick = () => {
+      state.settings.webSearch = !state.settings.webSearch;
+      saveState();
+      updateModelLabel();
+    };
+    $("#plusBtn").onclick = () => $("#plusSheet").classList.remove("hidden");
+    $("#plusWebBtn").onclick = () => { webChip.click(); $("#plusSheet").classList.add("hidden"); };
+    document.querySelectorAll("[data-close-sheet]").forEach((b) => {
+      b.onclick = () => b.parentElement.classList.add("hidden");
+    });
+    $("#renameChatBtn").onclick = () => {
+      const chat = state.chats.find((c) => c.id === menuChatId);
+      $("#chatMenu").classList.add("hidden");
+      if (!chat) return;
+      const title = prompt("Nouveau nom", chat.title || "");
+      if (title && title.trim()) { chat.title = title.trim(); saveState(); renderChatList(); }
+    };
+    $("#deleteChatBtn").onclick = () => {
+      state.chats = state.chats.filter((c) => c.id !== menuChatId);
+      if (currentId === menuChatId) currentId = state.chats[0]?.id || null;
+      $("#chatMenu").classList.add("hidden");
+      saveState();
+      renderChatList();
+      renderMessages();
+    };
+    document.querySelectorAll("[data-close]").forEach((b) => {
+      b.onclick = () => settingsModal.classList.add("hidden");
+    });
+    $("#engineMode").onchange = () => $("#apiFields").classList.toggle("hidden", $("#engineMode").value !== "api");
+    $("#saveSettings").onclick = () => {
+      state.settings.theme = $("#themeSelect").value;
+      state.settings.webSearch = $("#webSearchToggle").checked;
+      state.settings.mode = $("#engineMode").value;
+      state.settings.apiBase = $("#apiBase").value.trim();
+      state.settings.apiKey = $("#apiKey").value.trim();
+      state.settings.model = $("#apiModel").value.trim();
+      saveState();
+      applyTheme();
+      updateModelLabel();
+      settingsModal.classList.add("hidden");
+    };
+    $("#settingsDownloadBtn").onclick = startNativeDownload;
+    $("#clearDataBtn").onclick = () => {
+      if (!confirm("Effacer toutes les conversations ?")) return;
       state.chats = [];
       currentId = null;
       saveState();
-      renderMessages();
       renderChatList();
-      closeSettings();
+      renderMessages();
+    };
+    chatForm.onsubmit = (e) => { e.preventDefault(); sendMessage(); };
+    stopBtn.onclick = stopGeneration;
+    $("#micBtn").onclick = startDictation;
+    userInput.oninput = autoResize;
+    userInput.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    };
+    document.querySelectorAll(".suggestion").forEach((btn) => {
+      btn.onclick = () => sendMessage(btn.dataset.prompt);
+    });
+    messagesEl.addEventListener("scroll", () => {
+      const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
+      stickToBottom = gap < 80;
+      scrollBottomBtn.classList.toggle("hidden", stickToBottom);
+    });
+    scrollBottomBtn.onclick = () => { stickToBottom = true; scrollBottom(true); };
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+        if ((state.settings.theme || "system") === "system") applyTheme();
+      });
     }
-  });
-  $("#loadModelBtn")?.addEventListener("click", () => {
-    startNativeDownload();
-    closeSidebar();
-  });
-  $("#bannerLoadBtn")?.addEventListener("click", startNativeDownload);
-  $("#settingsDownloadBtn")?.addEventListener("click", startNativeDownload);
-
-  document.querySelectorAll(".suggestion").forEach((btn) => {
-    btn.addEventListener("click", () => sendMessage(btn.dataset.prompt));
-  });
-
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    installBtn?.classList.remove("hidden");
-  });
-  installBtn?.addEventListener("click", async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    installBtn.classList.add("hidden");
-  });
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
-  if (state.settings.webSearch == null) state.settings.webSearch = true;
-  if (!state.settings.theme) state.settings.theme = "dark";
   applyTheme();
-  tryLoadNative();
-  updateModelLabel();
+  bind();
+  if (!state.chats.length) ensureChat();
   renderChatList();
   renderMessages();
+  updateModelLabel();
+  tryLoadNative();
   autoResize();
 })();

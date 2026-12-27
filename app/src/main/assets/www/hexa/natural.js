@@ -27,9 +27,9 @@
     "Compris.",
   ];
   var UNKNOWN = [
-    "Je n'ai pas encore de fiche précise là-dessus. Tu peux reformuler en une phrase, ou me donner le contexte ?",
-    "Là je préfère ne pas inventer. Dis-m'en un peu plus : le but, et ce que tu as déjà essayé.",
-    "Je ne suis pas sûr de viser juste. Tu veux une explication, un plan, ou un avis ?",
+    "Je ne sais pas répondre avec assez de certitude. Je préfère ne pas inventer.\n\nTu peux charger le modèle Hexa 1 · 4B, ou activer la recherche web si le sujet est factuel ou d'actualité.",
+    "Là, je n'ai pas d'information fiable. Reformule le sujet, charge le modèle natif, ou lance une recherche web.",
+    "Je ne suis pas sûr. Sans fiche locale ni source, je m'arrête là plutôt que de combler les trous.",
   ];
   var CLOSINGS = [
     "Tu veux que j'aille plus loin ?",

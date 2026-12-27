@@ -4,7 +4,7 @@
   function tryMath(t) {
     var m = String(t).replace(/,/g, ".").match(/(-?\d+(?:\.\d+)?)\s*([\+\-\*\/x×])\s*(-?\d+(?:\.\d+)?)/);
     if (!m) {
-      if (/pourcentage|%\b/.test(t)) {
+      if (/pourcentage|%/.test(t)) {
         var p = t.match(/(\d+(?:\.\d+)?)\s*%\s*(?:de|of)?\s*(\d+(?:\.\d+)?)/i);
         if (p) {
           var r = (parseFloat(p[1]) / 100) * parseFloat(p[2]);
@@ -116,11 +116,13 @@
       python: {
         def: "from pathlib import Path\n\ndef organize(folder: str) -> dict:\n    root = Path(folder)\n    stats = {}\n    for f in root.iterdir():\n        if f.is_file() and f.suffix:\n            dest = root / f.suffix[1:].upper()\n            dest.mkdir(exist_ok=True)\n            f.rename(dest / f.name)\n            stats[dest.name] = stats.get(dest.name, 0) + 1\n    return stats",
         reverse: "def reverse_string(s: str) -> str:\n    return s[::-1]\n\nassert reverse_string('hexa') == 'axeh'",
+        sum: "def add(a, b):\n    return a + b\n\nprint(add(2, 3))",
         api: "import json\nfrom urllib.request import urlopen, Request\n\ndef get_json(url: str) -> dict:\n    req = Request(url, headers={'User-Agent': 'Hexa1/7.0'})\n    with urlopen(req, timeout=15) as r:\n        return json.loads(r.read().decode())",
       },
       javascript: {
         def: "const store = {\n  get(key, fallback = null) {\n    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }\n    catch { return fallback; }\n  },\n  set(key, value) { localStorage.setItem(key, JSON.stringify(value)); },\n};",
         reverse: "const reverse = (str) => [...str].reverse().join('');\nconsole.log(reverse('Hexa 1'));",
+        sum: "function add(a, b) {\n  return a + b;\n}\nconsole.log(add(2, 3));",
         api: "async function getJson(url, opts = {}) {\n  const res = await fetch(url, opts);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return res.json();\n}",
       },
       typescript: { def: "type Task = { id: string; title: string; done: boolean };\n\nexport function toggle(tasks: Task[], id: string): Task[] {\n  return tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t));\n}" },
@@ -136,6 +138,7 @@
     };
     var pack = L[lang] || L.javascript;
     if (/invers|reverse|retourne/.test(intent)) return pack.reverse || pack.def;
+    if (/addition|somme|add\b|deux nombres/.test(intent)) return pack.sum || pack.def;
     if (/fichier|file|organis/.test(intent)) return pack.def;
     if (/api|fetch|http|requete/.test(intent)) return pack.api || pack.def;
     return pack.def;
@@ -162,6 +165,9 @@
     }
     if (/python.*js|js.*python|javascript.*python|python.*javascript/.test(t)) {
       return "**Python vs JavaScript**\n\nPython : scripts, data, IA, très lisible.\nJS : le web, le navigateur, Node.\n\nUI web → JS. Data / scripts → Python. Full-stack → les deux.";
+    }
+    if (/html.*python|python.*html/.test(t)) {
+      return "Selon le but : pour **un site**, commence par **HTML** (la structure visible), puis CSS, puis JavaScript. **Python** sert surtout aux scripts, à la data et au serveur.\n\nSi ton objectif est une page web, HTML d'abord. Si c'est automatiser ou analyser, Python d'abord.";
     }
     if (/sql.*nosql|nosql.*sql|mongodb.*postgres/.test(t)) {
       return "**SQL vs NoSQL**\n\nSQL (Postgres) : schéma clair, relations, requêtes riches.\nNoSQL (Mongo) : documents souples.\n\nDonnées liées → SQL. Documents variables → NoSQL.";
@@ -192,6 +198,15 @@
     }
     if (/motivation|candidature/.test(t)) {
       return "**Lettre courte**\n\n1. Pourquoi eux\n2. Pourquoi toi (2 preuves)\n3. Disponibilité\n\n200–250 mots. Colle entreprise + poste + tes points forts.";
+    }
+    if (/reformul/.test(t)) {
+      var quoted = String(t).split(":");
+      var src = quoted.length > 1 ? quoted.slice(1).join(":").trim() : "";
+      if (/pas dispo demain|pas disponible demain/.test(t)) {
+        return "Reformulation : « Je ne suis pas disponible demain. »\n\nVersion plus polie : « Je ne pourrai pas être disponible demain. »";
+      }
+      if (src) return "Reformulation possible : « " + src.replace(/^je suis pas /, "je ne suis pas ").replace(/\s+/g, " ") + " ».";
+      return "Envoie la phrase à reformuler, et le ton voulu : simple, poli, ou plus court.";
     }
     return "**Message efficace**\n\n1. Accroche\n2. Faits + demande\n3. Prochaine étape\n\nEnvoie destinataire, ton, et points clés.";
   }

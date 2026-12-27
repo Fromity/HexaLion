@@ -70,8 +70,8 @@ function run() {
     }
   }
 
-  check("version 8.0", () => {
-    assert(ctx.HexaEngine.VERSION === "8.0", "version " + ctx.HexaEngine.VERSION);
+  check("version 8.1", () => {
+    assert(ctx.HexaEngine.VERSION === "8.1", "version " + ctx.HexaEngine.VERSION);
   });
 
   check("KB expanded", () => {
@@ -199,7 +199,7 @@ function run() {
 
   check("identity mentions Hexa 1", () => {
     const { replies } = converse(ctx, ["qui es-tu ?"]);
-    assert(includesAny(replies[0].text, ["8.0", "hexa 1"]), replies[0].text);
+    assert(includesAny(replies[0].text, ["8.1", "hexa 1"]), replies[0].text);
   });
 
   check("search needed for current facts", () => {

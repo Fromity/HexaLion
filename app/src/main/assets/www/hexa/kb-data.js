@@ -1252,6 +1252,8 @@
     "keys": [
       "sommeil",
       "dormir",
+      "dors",
+      "dors mal",
       "insomnie"
     ],
     "aliases": [],

@@ -78,22 +78,22 @@
   function render(card, style) {
     if (!card) return "";
     var lines = [];
+    var lead = card.summary || (card.points && card.points[0] && card.points[0][1]) || "";
     lines.push("**" + card.title + "**");
-    var showedSummary = false;
-    if (card.summary && (!card.points || !card.points[0] || card.summary.indexOf(card.points[0][1]) === -1)) {
+    if (lead) {
       lines.push("");
-      lines.push(card.summary);
-      showedSummary = true;
+      lines.push(lead);
     }
     if (card.points && card.points.length) {
       lines.push("");
-      card.points.forEach(function (p, i) {
-        lines.push(i + 1 + ". **" + p[0] + "** — " + p[1]);
+      card.points.forEach(function (p) {
+        if (lead && (p[1] === lead || lead.indexOf(p[1]) !== -1)) return;
+        lines.push("- **" + p[0] + "** : " + p[1]);
       });
     }
     if (card.example) {
       lines.push("");
-      lines.push("Exemple : " + card.example);
+      lines.push("Par exemple : " + card.example);
     }
     if (style !== "short" && card.next) {
       lines.push("");

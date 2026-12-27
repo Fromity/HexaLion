@@ -12,24 +12,34 @@
     if (/\b(recherche|cherche sur internet|sur le web|actualite|news|aujourd'hui|en ce moment|dernier|recente|recent)\b/.test(t)) {
       return true;
     }
-    if (/\b(qui est|qui etait|capitale de|population|president|premier ministre|meteo|cours de|prix du)\b/.test(t)) {
+    if (/\b(qui est|qui etait|capitale de|population|president|premier ministre|maire|meteo|cours de|prix du)\b/.test(t)) {
       return true;
     }
     if (/\b(20[2-3][0-9]|hier|cette semaine|cette annee)\b/.test(t)) return true;
     if (intentName === "explain" || intentName === "generic") {
-      if (root.HexaKB) {
-        var hit = root.HexaKB.lookup(text);
-        if (!hit && t.split(/\s+/).length >= 4) return true;
-      }
+      if (/\b(qui est|qui etait|ou se trouve|quand a|combien)\b/.test(t) && t.split(/\s+/).length >= 3) return true;
     }
     return false;
   }
 
   function cleanQuery(text) {
     return String(text || "")
-      .replace(/^(recherche|cherche|explique(?:-moi)?|c'est quoi|cest quoi|qui est|parle[- ]moi de)\s+/i, "")
+      .replace(/^(?:peux[- ]tu |tu peux )?(?:m['’])?/i, "")
+      .replace(/^(?:ecris|écris|redige|rédige|fais|donne)(?:[- ]moi)?\s+(?:une?\s+)?(?:longue\s+)?(?:explication|resume|résumé|texte)?\s*(?:detaillee|détaillée)?\s*(?:sur|de|d['’])\s+/i, "")
+      .replace(/^(recherche|cherche|explique(?:-moi)?|c'est quoi|cest quoi|qui est|parle[- ]moi de|histoire de|l['’]histoire de)\s+/i, "")
       .replace(/[?!.]+$/, "")
       .trim() || String(text || "").trim();
+  }
+
+  function relevant(result, query) {
+    if (!result || !result.ok || !result.sources || !result.sources.length) return false;
+    var tokens = U.tokens(U.fold(cleanQuery(query))).filter(function (w) { return w.length > 3; });
+    if (!tokens.length) return true;
+    var blob = U.fold((result.sources || []).map(function (s) {
+      return (s.title || "") + " " + (s.snippet || "");
+    }).join(" "));
+    var hits = tokens.filter(function (w) { return blob.indexOf(w) !== -1; }).length;
+    return hits >= Math.min(2, tokens.length) || hits / tokens.length >= 0.5;
   }
 
   function parseNative(raw) {
@@ -99,5 +109,6 @@
     formatCitations: formatCitations,
     contextBlock: contextBlock,
     cleanQuery: cleanQuery,
+    relevant: relevant,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
