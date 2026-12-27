@@ -30,13 +30,17 @@
 
   window.HexaEvents = {
     onDownloadProgress(pct, text) {
-      nativeDownload = { active: pct < 100, pct: pct || 0, text: text || "" };
+      nativeDownload = { active: pct < 100 && !(text || "").includes("insuffisant") && !(text || "").includes("corrompu"), pct: pct || 0, text: text || "" };
       updateModelLabel();
     },
     onDownloadDone(ok, err) {
       nativeDownload.active = false;
-      nativeDownload.text = ok ? "Téléchargé" : (err || "Échec du téléchargement");
+      nativeDownload.text = ok ? "Hexa 1 est prêt." : (err || "L'installation a échoué.");
       if (ok) tryLoadNative();
+      updateModelLabel();
+    },
+    onNativeReady(ok) {
+      if (ok) nativeDownload = { active: false, pct: 100, text: "Hexa 1 est prêt." };
       updateModelLabel();
     },
     onNativeToken(id, token) {
@@ -98,7 +102,7 @@
     const theme = resolvedTheme();
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#ffffff" : "#0d0d0f");
+    if (meta) meta.setAttribute("content", theme === "light" ? "#ffffff" : "#212121");
   }
 
   function uid() {
@@ -151,20 +155,23 @@
     return false;
   }
 
-  function startNativeDownload() {
-    if (!window.HexaNative || !window.HexaNative.downloadDefaultModel) {
-      nativeDownload.text = "Téléchargement disponible dans l'app Android.";
-      updateModelLabel();
-      return;
+  function ensureInstall() {
+    try {
+      if (window.HexaNative && window.HexaNative.ensureModel) window.HexaNative.ensureModel();
+    } catch (_) {}
+    syncInstallStatus();
+  }
+
+  function syncInstallStatus() {
+    const st = nativeStatus();
+    if (st.downloading) {
+      nativeDownload = { active: true, pct: st.installPct || 0, text: st.installText || "Installation d'Hexa 1…" };
+    } else if (st.installError) {
+      nativeDownload = { active: false, pct: st.installPct || 0, text: st.installError };
+    } else if (st.ready) {
+      nativeDownload = { active: false, pct: 100, text: "Hexa 1 est prêt." };
     }
-    if (window.HexaNative.modelFilePresent && window.HexaNative.modelFilePresent()) {
-      tryLoadNative();
-      updateModelLabel();
-      return;
-    }
-    nativeDownload = { active: true, pct: 1, text: "Démarrage…" };
     updateModelLabel();
-    window.HexaNative.downloadDefaultModel();
   }
 
   function updateModelLabel() {
@@ -172,17 +179,26 @@
     const st = nativeStatus();
     const status = $("#modelMenuStatus");
     const statusText = $("#modelStatusText");
-    let line = "Moteur local actif. Le modèle 4B n'est pas chargé.";
-    if (nativeReady()) line = "Modèle natif 4B chargé.";
-    else if (nativeDownload.active) line = (nativeDownload.pct || 0) + "% — " + (nativeDownload.text || "");
-    else if (st.downloaded) line = "Modèle téléchargé, pas encore chargé.";
-    else if (nativeDownload.text) line = nativeDownload.text;
+    const bar = $("#installBar");
+    const installText = $("#installText");
+    const installFill = $("#installFill");
+    let line = "Le moteur local répond pendant l'installation d'Hexa 1.";
+    if (nativeReady()) line = "Hexa 1 est prêt.";
+    else if (nativeDownload.active || st.downloading) {
+      const pct = nativeDownload.pct || st.installPct || 0;
+      line = "Installation d'Hexa 1… " + pct + " %";
+    } else if (nativeDownload.text) line = nativeDownload.text;
+    else if (st.installError) line = st.installError;
     if (status) status.textContent = line;
     if (statusText) statusText.textContent = line;
+    const showBar = !nativeReady() && (nativeDownload.active || st.downloading || !!(st.installError || nativeDownload.text));
+    if (bar) bar.classList.toggle("hidden", !showBar || nativeReady());
+    if (installText) installText.textContent = line;
+    if (installFill) installFill.style.width = Math.max(2, Math.min(100, nativeDownload.pct || st.installPct || 0)) + "%";
     const track = $("#settingsProgressTrack");
     const fill = $("#settingsProgressFill");
     if (track && fill) {
-      if (nativeDownload.active) {
+      if (!nativeReady() && (nativeDownload.active || st.downloading)) {
         track.classList.remove("hidden");
         fill.style.width = Math.max(2, Math.min(100, nativeDownload.pct || 0)) + "%";
       } else track.classList.add("hidden");
@@ -438,13 +454,19 @@
       if (!nativeReady()) tryLoadNative();
       if (nativeReady()) {
         if (window.HexaPrompt.preferLocal(local) && !(web && web.ok)) return { text: note(local.text), sources };
+        try {
+          const factual = local && (local.intent === "math" || local.intent === "explain" || local.intent === "memory");
+          if (window.HexaNative.setTemperature) window.HexaNative.setTemperature(factual ? 0.35 : 0.6);
+        } catch (_) {}
         const streamed = await nativeStream(nativePrompt(chat, local, web), (buf) => {
           if (typingBubble) {
             typingBubble.innerHTML = formatContent(window.HexaPrompt.cleanNative(buf));
             scrollBottom();
           }
         });
-        const cleaned = window.HexaPrompt.cleanNative(streamed.text);
+        const cleaned = window.HexaFrench
+          ? window.HexaFrench.polish(window.HexaPrompt.cleanNative(streamed.text))
+          : window.HexaPrompt.cleanNative(streamed.text);
         if (cleaned && !window.HexaPrompt.nativeFailed(cleaned) && streamed.error !== "cancelled") {
           return { text: note(cleaned), sources };
         }
@@ -566,11 +588,9 @@
   function openSettings() {
     $("#themeSelect").value = state.settings.theme || "system";
     $("#webSearchToggle").checked = !!state.settings.webSearch;
-    $("#engineMode").value = state.settings.mode === "native" || state.settings.mode === "api" ? state.settings.mode : "local";
-    $("#apiBase").value = state.settings.apiBase || "";
-    $("#apiKey").value = state.settings.apiKey || "";
-    $("#apiModel").value = state.settings.model || "";
-    $("#apiFields").classList.toggle("hidden", $("#engineMode").value !== "api");
+    if ($("#apiBase")) $("#apiBase").value = state.settings.apiBase || "";
+    if ($("#apiKey")) $("#apiKey").value = state.settings.apiKey || "";
+    if ($("#apiModel")) $("#apiModel").value = state.settings.model || "";
     settingsModal.classList.remove("hidden");
     updateModelLabel();
   }
@@ -583,15 +603,6 @@
     $("#settingsBtn").onclick = () => { openSidebar(false); openSettings(); };
     $("#chatSearch").oninput = renderChatList;
     $("#modelMenuBtn").onclick = () => modelMenu.classList.toggle("hidden");
-    modelMenu.querySelectorAll("button").forEach((btn) => {
-      btn.onclick = () => {
-        state.settings.mode = btn.dataset.mode;
-        saveState();
-        modelMenu.classList.add("hidden");
-        if (btn.dataset.mode === "native") startNativeDownload();
-        updateModelLabel();
-      };
-    });
     webChip.onclick = () => {
       state.settings.webSearch = !state.settings.webSearch;
       saveState();
@@ -620,20 +631,22 @@
     document.querySelectorAll("[data-close]").forEach((b) => {
       b.onclick = () => settingsModal.classList.add("hidden");
     });
-    $("#engineMode").onchange = () => $("#apiFields").classList.toggle("hidden", $("#engineMode").value !== "api");
     $("#saveSettings").onclick = () => {
       state.settings.theme = $("#themeSelect").value;
       state.settings.webSearch = $("#webSearchToggle").checked;
-      state.settings.mode = $("#engineMode").value;
-      state.settings.apiBase = $("#apiBase").value.trim();
-      state.settings.apiKey = $("#apiKey").value.trim();
-      state.settings.model = $("#apiModel").value.trim();
+      state.settings.mode = "local";
       saveState();
       applyTheme();
       updateModelLabel();
       settingsModal.classList.add("hidden");
     };
-    $("#settingsDownloadBtn").onclick = startNativeDownload;
+    $("#settingsRedownloadBtn").onclick = () => {
+      try {
+        if (window.HexaNative && window.HexaNative.redownloadModel) window.HexaNative.redownloadModel();
+      } catch (_) {}
+      nativeDownload = { active: true, pct: 0, text: "Installation d'Hexa 1…" };
+      updateModelLabel();
+    };
     $("#clearDataBtn").onclick = () => {
       if (!confirm("Effacer toutes les conversations ?")) return;
       state.chats = [];
@@ -671,6 +684,8 @@
   renderChatList();
   renderMessages();
   updateModelLabel();
+  ensureInstall();
   tryLoadNative();
+  setInterval(syncInstallStatus, 1000);
   autoResize();
 })();

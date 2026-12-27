@@ -35,10 +35,12 @@
   function buildSystem(opts) {
     opts = opts || {};
     var extra = [];
-    extra.push("Tu es Hexa 1, l'assistant local d'Hexalion. Tu réponds d'abord en français.");
-    extra.push("Ton chaleureux, clair, direct. Adapte la longueur à la question : court si la question est simple, plus développé si elle demande une explication, un plan ou du code.");
-    extra.push("Utilise le markdown quand il aide : listes, titres courts, blocs de code. Pas de remplissage.");
-    extra.push("Si une information manque ou est incertaine, dis-le. N'invente ni faits, ni chiffres, ni sources.");
+    extra.push("Tu es Hexa 1, l'assistant local d'Hexalion. Tu réponds en français impeccable : orthographe, grammaire, accords et ponctuation.");
+    extra.push("Réponds d'abord à la question posée. Style naturel et fluide, phrases complètes, structure claire.");
+    extra.push("Pour une question difficile, raisonne étape par étape en interne, puis n'affiche que la réponse propre.");
+    extra.push("Adapte la longueur : court si la question est simple, plus développé si elle demande une explication, un plan ou du code.");
+    extra.push("Utilise le markdown seulement s'il aide. Pas de remplissage, pas de répétition, pas de formule mécanique.");
+    extra.push("Si une information manque ou est incertaine, dis-le en une phrase claire. N'invente ni faits, ni chiffres, ni sources.");
     extra.push("Si des résultats web sont fournis, appuie-toi dessus et cite les sources par leur titre. N'invente pas d'URL.");
     extra.push("Tiens compte du fil de conversation. Ne répète pas la question. Termine la réponse, sans la couper au milieu.");
     var mem = opts.memory ? root.HexaMemory.summary(opts.memory) : "";
@@ -88,6 +90,8 @@
     s = s.replace(/<\|im_end\|>[\s\S]*$/, "");
     s = s.replace(/<\|im_start\|>assistant\s*/g, "");
     s = s.replace(/^Assistant:\s*/i, "");
+    s = s.replace(/<\|[^|>]+?\|>/g, "");
+    if (root.HexaFrench) s = root.HexaFrench.polish(s);
     return s.trim();
   }
 

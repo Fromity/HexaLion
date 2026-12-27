@@ -66,6 +66,9 @@ jobs:
       - name: Run French answer eval
         run: node tests/eval-runner.js ci tests/eval-ci.json
 
+      - name: Lint French answers
+        run: node tests/french-lint.js
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 

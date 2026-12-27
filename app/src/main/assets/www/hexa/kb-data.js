@@ -10,7 +10,7 @@
     "aliases": [],
     "title": "Photosynthèse",
     "domain": "general",
-    "summary": "Idée : Conversion de la lumière en énergie chimique (glucose).",
+    "summary": "La photosynthèse permet aux plantes de convertir la lumière en énergie chimique, sous forme de glucose.",
     "points": [
       [
         "Idée",
@@ -1259,30 +1259,30 @@
     "aliases": [],
     "title": "Sommeil",
     "domain": "general",
-    "summary": "Durée : Souvent 7–9 h adultes.",
+    "summary": "Pour mieux dormir, vise souvent 7 à 9 heures, avec des horaires réguliers.",
     "points": [
       [
         "Durée",
-        "Souvent 7–9 h adultes."
+        "La plupart des adultes ont besoin de 7 à 9 heures de sommeil."
       ],
       [
         "Régularité",
-        "Horaires stables."
+        "Des horaires stables aident l'endormissement."
       ],
       [
         "Hygiène",
-        "Lumière le jour, sombre le soir."
+        "La lumière du jour aide, et une chambre sombre le soir aussi."
       ],
       [
         "Caféine",
-        "Couper 6–8 h avant le lit."
+        "Évite le café 6 à 8 heures avant le coucher."
       ],
       [
         "Impact",
-        "Mémoire, humeur, hormones, perf."
+        "Le manque de sommeil pèse sur la mémoire, l'humeur et les hormones."
       ]
     ],
-    "example": "Écrans brillants tard retardent l'endormissement.",
+    "example": "Un écran brillant tard le soir retarde l'endormissement.",
     "next": "Routine du soir ?",
     "related": []
   },
@@ -2072,31 +2072,31 @@
     "aliases": [],
     "title": "API",
     "domain": "general",
-    "summary": "Idée : Interface entre systèmes.",
+    "summary": "Une API est une interface qui permet à deux logiciels de communiquer.",
     "points": [
       [
-        "Idée",
-        "Interface entre systèmes."
+        "Rôle",
+        "Elle définit comment une application demande un service à une autre."
       ],
       [
         "HTTP",
-        "GET lit, POST crée…"
+        "GET sert souvent à lire une ressource, et POST à en créer une."
       ],
       [
         "JSON",
-        "Format d'échange fréquent."
+        "Les données sont souvent échangées au format JSON."
       ],
       [
-        "Auth",
-        "Clés, tokens, OAuth."
+        "Accès",
+        "L'accès peut être protégé par une clé, un jeton ou OAuth."
       ],
       [
         "Erreurs",
-        "4xx client, 5xx serveur."
+        "Un code 4xx signale une erreur côté client, et un code 5xx une erreur côté serveur."
       ]
     ],
-    "example": "GET /users/42 → profil JSON.",
-    "next": "Designer une mini-API ?",
+    "example": "Une requête GET /users/42 peut renvoyer le profil au format JSON.",
+    "next": "Tu veux un exemple de mini-API ?",
     "related": []
   },
   {
@@ -5874,6 +5874,22 @@
     "related": [
       "adn-genes"
     ]
+  },
+  {
+    "id": "memoire-vive",
+    "keys": ["mémoire vive", "memoire vive", "ram", "mémoire ram"],
+    "aliases": ["vive"],
+    "title": "Mémoire vive",
+    "domain": "tech",
+    "summary": "La mémoire vive, ou RAM, garde temporairement les données dont l'ordinateur a besoin pendant qu'il travaille.",
+    "points": [
+      ["Rôle", "Elle alimente le processeur avec les programmes et les données en cours d'utilisation."],
+      ["Volatilité", "Son contenu s'efface quand l'appareil s'éteint."],
+      ["Différence", "Le stockage, lui, conserve les fichiers même après l'arrêt."]
+    ],
+    "example": "Ouvrir plusieurs applications à la fois demande davantage de mémoire vive.",
+    "next": "Tu veux la différence avec le stockage ?",
+    "related": []
   }
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);

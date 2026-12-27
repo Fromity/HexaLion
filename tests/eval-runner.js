@@ -8,7 +8,7 @@ const vm = require("vm");
 const ROOT = path.join(__dirname, "..", "app", "src", "main", "assets", "www", "hexa");
 const FILES = [
   "util.js", "memory.js", "kb-data.js", "kb.js", "intent.js", "natural.js",
-  "reason.js", "skills.js", "prompt.js", "search.js", "engine.js",
+  "reason.js", "skills.js", "prompt.js", "search.js", "french.js", "engine.js",
 ];
 
 function loadEngine() {

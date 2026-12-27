@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  var VERSION = "8.1";
+  var VERSION = "8.2";
   var NAME = "Hexa 1";
 
   function U() { return root.HexaUtil; }
@@ -24,7 +24,7 @@
       return "Ça va, merci. Et toi ?\n\nTu as un sujet en tête, ou on discute librement ?";
     }
     if (/\b(je vais bien|ca va bien|nickel|tranquille)\b/.test(folded) && folded.length < 40) {
-      return "Tant mieux. Si quelque chose te trotte, pose-le comme ça vient.";
+      return "Tant mieux. Si tu as une question, pose-la simplement.";
     }
     if (/\b(triste|creve|fatigue|stresse|angoiss|deprime|je vais pas bien)\b/.test(folded)) {
       return "Je t'écoute.\n\nTu veux en parler librement, ou qu'on cherche une petite chose concrète à faire maintenant ?";
@@ -43,9 +43,9 @@
 
   function identityText() {
     return (
-      "Je suis **" + NAME + "**, version " + VERSION + ", l'assistant local d'HexaLion.\n\n" +
-      "Je tourne sur ton téléphone, sans serveur obligatoire. Je suis le fil de la conversation, je retiens ce que tu me dis, et je peux expliquer, raisonner, coder ou planifier.\n\n" +
-      "Si un modèle GGUF est chargé, je peux aussi m'appuyer dessus. Sinon je reste 100 % local."
+      "Je suis **" + NAME + "**, version " + VERSION + ", l'assistant local de Hexalion.\n\n" +
+      "Je fonctionne sur ton téléphone. Je suis le fil de la conversation, je retiens ce que tu me dis, et je peux expliquer, raisonner, coder ou planifier.\n\n" +
+      "Quand le modèle Hexa 1 est installé, je m'appuie dessus. Sinon, je réponds avec le moteur local."
     );
   }
 
@@ -54,7 +54,7 @@
       "Tu peux me parler normalement.\n\n" +
       "• Expliquer un concept\n" +
       "• Raisonner étape par étape\n" +
-      "• Coder, debugger, comparer\n" +
+      "• Coder, déboguer, comparer\n" +
       "• Faire un plan ou un texte\n" +
       "• Retenir ton prénom et le sujet en cours\n\n" +
       "Plus le but et les contraintes sont clairs, plus je suis précis."
@@ -320,6 +320,7 @@
     }
 
     var text = N().soften(result.text);
+    if (root.HexaFrench) text = root.HexaFrench.polish(text);
     if (result.confidence < 0.5 && result.intent === "generic") {
       text = N().unknown(raw);
     }

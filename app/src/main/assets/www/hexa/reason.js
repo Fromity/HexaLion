@@ -22,9 +22,9 @@
     if (/(j'ai|il y a|nous avons).{0,40}(donne|mange|perdu|enleve|retire|vendu)/.test(t) || /\bpuis\b/.test(t) && /(achet|ajout|gagne|recois|reçois)/.test(t)) {
       if (/(donne|mange|perdu|enleve|retire|vendu)/.test(t) && /(achet|ajout|gagne|plus|encore)/.test(t) && nums.length >= 3) {
         result = a - b + c;
-        steps.push("Départ : " + a);
-        steps.push("On retire " + b + " → " + (a - b));
-        steps.push("On ajoute " + c + " → " + result);
+        steps.push("On part de " + a + ".");
+        steps.push("On retire " + b + ", il reste " + (a - b) + ".");
+        steps.push("On ajoute " + c + ", on obtient " + result + ".");
       } else if (/(donne|mange|perdu|enleve|retire|vendu)/.test(t)) {
         result = a - b;
         steps.push("Départ : " + a);
@@ -51,7 +51,7 @@
       text:
         "**Raisonnement**\n" +
         steps.map(function (s, i) { return (i + 1) + ". " + s; }).join("\n") +
-        "\n\nDonc le résultat est **" + result + "**.",
+        "\n\nLe résultat est donc **" + result + "**.",
     };
   }
 

@@ -4,9 +4,9 @@
   var U = root.HexaUtil;
 
   var GREET = [
-    "Salut{name}. Je suis là — question, problème, ou juste envie de parler ?",
-    "Hey{name}. Dis-moi ce qui t'occupe.",
-    "Bonjour{name}. On commence par quoi ?",
+    "Salut{name}. Je suis là si tu as une question, un problème, ou simplement envie de parler.",
+    "Bonjour{name}. Dis-moi ce qui t'occupe.",
+    "Bonjour{name}. Par quoi veux-tu commencer ?",
     "Coucou{name}. Je t'écoute.",
   ];
   var THANKS = [
@@ -16,9 +16,9 @@
     "Content que ça aide.",
   ];
   var FAREWELL = [
-    "À plus. Je reste dispo quand tu reviens.",
+    "À plus tard. Je reste disponible quand tu reviens.",
     "Bonne continuation. Reviens avec la suite si tu veux.",
-    "Ciao. On reprendra le fil.",
+    "Au revoir. On reprendra le fil quand tu voudras.",
   ];
   var ACK = [
     "Ok.",
@@ -27,9 +27,9 @@
     "Compris.",
   ];
   var UNKNOWN = [
-    "Je ne sais pas répondre avec assez de certitude. Je préfère ne pas inventer.\n\nTu peux charger le modèle Hexa 1 · 4B, ou activer la recherche web si le sujet est factuel ou d'actualité.",
-    "Là, je n'ai pas d'information fiable. Reformule le sujet, charge le modèle natif, ou lance une recherche web.",
-    "Je ne suis pas sûr. Sans fiche locale ni source, je m'arrête là plutôt que de combler les trous.",
+    "Je ne sais pas répondre avec assez de certitude, et je préfère ne rien inventer.",
+    "Je n'ai pas d'information fiable sur ce point.",
+    "Je ne suis pas sûr de la réponse, donc je m'arrête là plutôt que de combler les trous.",
   ];
   var CLOSINGS = [
     "Tu veux que j'aille plus loin ?",

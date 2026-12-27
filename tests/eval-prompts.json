@@ -38,5 +38,9 @@
   {"id": "coding-js", "turns": ["écris une fonction javascript qui additionne deux nombres"], "expectAny": ["function", "javascript", "return", "+"]},
   {"id": "advice-budget", "turns": ["Comment tenir un budget simple ?"], "expectAny": ["budget", "dépense", "revenu", "épargne", "noter"]},
   {"id": "smalltalk-bye", "turns": ["au revoir"], "expectAny": ["revoir", "plus", "bientôt", "ciao", "continuation"]},
-  {"id": "clarify", "turns": ["xyzzy plugh"], "expectAny": ["reformul", "précis", "compris", "sujet", "modèle", "recherche"], "rejectAny": ["je comprends :"]}
+  {"id": "clarify", "turns": ["xyzzy plugh"], "expectAny": ["sûr", "fiable", "certitude", "inventer", "trous"], "rejectAny": ["je comprends :"]},
+  {"id": "follow-coherence", "turns": ["C'est quoi une API ?", "Et à quoi ça sert concrètement ?"], "expectAny": ["api", "interface", "application", "http", "service"]},
+  {"id": "follow-name-topic", "turns": ["Je m'appelle Nora", "Parle-moi de la gravité", "Tu te souviens de mon prénom ?"], "expectAny": ["nora"]},
+  {"id": "coherence-not-offtopic", "turns": ["Explique la photosynthèse en deux phrases."], "expectAny": ["photosynth", "lumière", "glucose", "plante"], "rejectAny": ["bitcoin", "todo"]},
+  {"id": "french-question", "turns": ["Peux-tu m'expliquer simplement ce qu'est la mémoire vive ?"], "expectAny": ["mémoire", "ram", "vive", "ordinateur", "donnée"]}
 ]

@@ -41,9 +41,9 @@ public class HexaNative {
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private final AtomicBoolean downloading = new AtomicBoolean(false);
     private final AtomicBoolean generating = new AtomicBoolean(false);
     private final AtomicBoolean cancelGen = new AtomicBoolean(false);
+    private volatile float temperature = 0.6f;
 
     private WebView webView;
     private LlamaModel model;
@@ -90,11 +90,14 @@ public class HexaNative {
             File f = defaultModelFile();
             JSONObject o = new JSONObject();
             o.put("ready", isReady());
-            o.put("downloaded", f.exists() && f.length() > 10_000_000L);
-            o.put("bytes", f.exists() ? f.length() : 0);
+            o.put("downloaded", ModelInstall.verified(context));
+            o.put("bytes", f.exists() ? f.length() : ModelInstall.partFile(context).length());
             o.put("expectedBytes", DEFAULT_MODEL_BYTES);
             o.put("path", f.getAbsolutePath());
-            o.put("downloading", downloading.get());
+            o.put("downloading", ModelInstall.active);
+            o.put("installPct", ModelInstall.pct);
+            o.put("installText", ModelInstall.text == null ? "" : ModelInstall.text);
+            o.put("installError", ModelInstall.error == null ? "" : ModelInstall.error);
             o.put("generating", generating.get());
             o.put("label", DEFAULT_MODEL_LABEL);
             o.put("url", DEFAULT_MODEL_URL);
@@ -117,8 +120,26 @@ public class HexaNative {
 
     @JavascriptInterface
     public boolean modelFilePresent() {
-        File f = defaultModelFile();
-        return f.exists() && f.length() > 10_000_000L;
+        return ModelInstall.verified(context) || defaultModelFile().length() == DEFAULT_MODEL_BYTES;
+    }
+
+    @JavascriptInterface
+    public void ensureModel() {
+        if (ModelInstall.verified(context) || ModelInstall.active) return;
+        ModelDownloadService.start(context, false);
+    }
+
+    @JavascriptInterface
+    public void redownloadModel() {
+        unload();
+        ModelDownloadService.start(context, true);
+    }
+
+    @JavascriptInterface
+    public void setTemperature(float value) {
+        if (value < 0.1f) value = 0.1f;
+        if (value > 1.0f) value = 1.0f;
+        temperature = value;
     }
 
     @JavascriptInterface
@@ -141,60 +162,7 @@ public class HexaNative {
 
     @JavascriptInterface
     public void downloadDefaultModel() {
-        if (downloading.getAndSet(true)) return;
-        io.execute(() -> {
-            File dest = defaultModelFile();
-            File tmp = new File(dest.getAbsolutePath() + ".part");
-            HttpURLConnection conn = null;
-            try {
-                emit("onDownloadProgress", 0, "Connexion…");
-                URL url = new URL(DEFAULT_MODEL_URL);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(20000);
-                conn.setReadTimeout(30000);
-                conn.setInstanceFollowRedirects(true);
-                conn.setRequestProperty("User-Agent", "HexaLionAI/1.3");
-                conn.connect();
-                int code = conn.getResponseCode();
-                if (code >= 400) throw new IllegalStateException("HTTP " + code);
-                long total = conn.getContentLengthLong();
-                if (total <= 0) total = DEFAULT_MODEL_BYTES;
-                InputStream in = conn.getInputStream();
-                FileOutputStream out = new FileOutputStream(tmp);
-                byte[] buf = new byte[64 * 1024];
-                long read = 0;
-                int n;
-                long lastEmit = 0;
-                while ((n = in.read(buf)) != -1) {
-                    out.write(buf, 0, n);
-                    read += n;
-                    long now = System.currentTimeMillis();
-                    if (now - lastEmit > 250) {
-                        int pct = (int) Math.min(99, (read * 100) / Math.max(1, total));
-                        emit("onDownloadProgress", pct, formatBytes(read) + " / " + formatBytes(total));
-                        lastEmit = now;
-                    }
-                }
-                out.flush();
-                out.close();
-                in.close();
-                if (dest.exists()) dest.delete();
-                if (!tmp.renameTo(dest)) {
-                    throw new IllegalStateException("Impossible d'enregistrer le modèle");
-                }
-                emit("onDownloadProgress", 100, "Téléchargement terminé");
-                emitRaw("window.HexaEvents && window.HexaEvents.onDownloadDone && window.HexaEvents.onDownloadDone(true,'')");
-            } catch (Throwable t) {
-                Log.e(TAG, "download failed", t);
-                if (tmp.exists()) tmp.delete();
-                String msg = t.getMessage() == null ? "échec téléchargement" : t.getMessage();
-                emitRaw("window.HexaEvents && window.HexaEvents.onDownloadDone && window.HexaEvents.onDownloadDone(false,"
-                        + JSONObject.quote(msg) + ")");
-            } finally {
-                if (conn != null) conn.disconnect();
-                downloading.set(false);
-            }
-        });
+        ensureModel();
     }
 
     @JavascriptInterface
@@ -213,6 +181,12 @@ public class HexaNative {
             if (!f.exists()) {
                 Log.e(TAG, "Model file not found: " + path);
                 return false;
+            }
+            if (!ModelInstall.verified(context)) {
+                if (!ModelInstall.verifyAndStamp(context, f)) {
+                    Log.e(TAG, "Model failed integrity check");
+                    return false;
+                }
             }
             long avail = availableMemory();
             if (avail > 0 && avail < 2_200_000_000L) {
@@ -350,12 +324,12 @@ public class HexaNative {
     private InferenceParameters inference(String prompt) {
         return new InferenceParameters(prompt)
                 .withNPredict(768)
-                .withTemperature(0.7f)
+                .withTemperature(temperature)
                 .withTopP(0.8f)
                 .withTopK(20)
                 .withMinP(0.0f)
                 .withRepeatPenalty(1.05f)
-                .withPresencePenalty(0.4f)
+                .withPresencePenalty(0.3f)
                 .withCachePrompt(true)
                 .withStopStrings("<|im_end|>", "<|endoftext|>", "<|im_start|>");
     }

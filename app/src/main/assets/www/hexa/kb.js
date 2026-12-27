@@ -82,24 +82,32 @@
     lines.push("**" + card.title + "**");
     if (lead) {
       lines.push("");
-      lines.push(lead);
+      lines.push(asSentence(lead));
     }
     if (card.points && card.points.length) {
       lines.push("");
       card.points.forEach(function (p) {
         if (lead && (p[1] === lead || lead.indexOf(p[1]) !== -1)) return;
-        lines.push("- **" + p[0] + "** : " + p[1]);
+        lines.push("- " + p[0] + " : " + asSentence(p[1]));
       });
     }
     if (card.example) {
       lines.push("");
-      lines.push("Par exemple : " + card.example);
+      lines.push("Par exemple : " + asSentence(card.example));
     }
     if (style !== "short" && card.next) {
       lines.push("");
       lines.push(card.next);
     }
     return lines.join("\n");
+  }
+
+  function asSentence(text) {
+    var s = String(text || "").trim();
+    if (!s) return "";
+    s = s.replace(/\s*:\s*/, " : ");
+    if (!/[.!?…]$/.test(s)) s += ".";
+    return s;
   }
 
   function snippet(card) {

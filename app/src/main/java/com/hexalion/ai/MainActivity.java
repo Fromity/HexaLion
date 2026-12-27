@@ -2,8 +2,13 @@ package com.hexalion.ai;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -26,6 +31,25 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private HexaNative hexaNative;
     private PermissionRequest pendingMicRequest;
+    private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            pushInstallStatus();
+            if (ModelInstall.done && hexaNative != null && !hexaNative.ready()) {
+                new Thread(() -> {
+                    boolean ok = hexaNative.loadDefault();
+                    runOnUiThread(() -> {
+                        if (webView != null) {
+                            webView.evaluateJavascript(
+                                    "window.HexaEvents && window.HexaEvents.onNativeReady && window.HexaEvents.onNativeReady(" + ok + ")",
+                                    null
+                            );
+                        }
+                    });
+                }, "hexa-load").start();
+            }
+        }
+    };
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -96,6 +120,68 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.loadUrl("file:///android_asset/www/index.html");
+
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 43);
+        }
+        IntentFilter filter = new IntentFilter(ModelDownloadService.BROADCAST);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(installReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(installReceiver, filter);
+        }
+        hexaNative.ensureModel();
+        if (ModelInstall.verified(this) || hexaNative.modelFilePresent()) {
+            new Thread(() -> hexaNative.loadDefault(), "hexa-load").start();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (hexaNative != null) {
+            hexaNative.ensureModel();
+            pushInstallStatus();
+            if (!hexaNative.ready() && hexaNative.modelFilePresent()) {
+                new Thread(() -> {
+                    boolean ok = hexaNative.loadDefault();
+                    runOnUiThread(() -> {
+                        if (webView != null) {
+                            webView.evaluateJavascript(
+                                    "window.HexaEvents && window.HexaEvents.onNativeReady && window.HexaEvents.onNativeReady(" + ok + ")",
+                                    null
+                            );
+                        }
+                    });
+                }, "hexa-load").start();
+            }
+        }
+    }
+
+    private void pushInstallStatus() {
+        if (webView == null) return;
+        String text = ModelInstall.error != null && !ModelInstall.error.isEmpty()
+                ? ModelInstall.error
+                : (ModelInstall.text == null ? "" : ModelInstall.text);
+        webView.evaluateJavascript(
+                "window.HexaEvents && window.HexaEvents.onDownloadProgress && window.HexaEvents.onDownloadProgress("
+                        + ModelInstall.pct + "," + org.json.JSONObject.quote(text) + ")",
+                null
+        );
+        if (ModelInstall.done) {
+            webView.evaluateJavascript(
+                    "window.HexaEvents && window.HexaEvents.onDownloadDone && window.HexaEvents.onDownloadDone(true,'')",
+                    null
+            );
+        } else if (ModelInstall.error != null && !ModelInstall.error.isEmpty()) {
+            webView.evaluateJavascript(
+                    "window.HexaEvents && window.HexaEvents.onDownloadDone && window.HexaEvents.onDownloadDone(false,"
+                            + org.json.JSONObject.quote(ModelInstall.error) + ")",
+                    null
+            );
+        }
     }
 
     @Override
@@ -121,6 +207,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        try {
+            unregisterReceiver(installReceiver);
+        } catch (Throwable ignored) {
+        }
         if (hexaNative != null) {
             hexaNative.shutdown();
         }
