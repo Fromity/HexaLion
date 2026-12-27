@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  var VERSION = "7.0";
+  var VERSION = "8.0";
   var NAME = "Hexa 1";
 
   function U() { return root.HexaUtil; }

@@ -28,11 +28,13 @@
     var mem = opts.memory ? root.HexaMemory.summary(opts.memory) : "";
     var kb = kbContext(opts.userText || "");
     var extra = [];
-    extra.push("Tu es Hexa 1 v7.0. Réponds en français, ton humain, phrases naturelles.");
+    extra.push("Tu es Hexa 1, assistant local d'HexaLion. Réponds en français, ton humain, phrases naturelles.");
     extra.push("Si une info manque, dis-le. N'invente pas de faits.");
     extra.push("Tiens compte du fil de conversation et des faits utilisateur.");
+    extra.push("Si des résultats web sont fournis, appuie-toi dessus et mentionne les sources.");
     if (mem) extra.push("Mémoire : " + mem);
     if (kb) extra.push(kb);
+    if (opts.webContext) extra.push(opts.webContext);
     if (opts.localHint) extra.push("Piste du moteur local : " + clipMsg(opts.localHint, 400));
     return sys + "\n\n" + extra.join("\n");
   }

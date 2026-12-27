@@ -16,6 +16,7 @@ const FILES = [
   "reason.js",
   "skills.js",
   "prompt.js",
+  "search.js",
   "engine.js",
 ];
 
@@ -69,8 +70,8 @@ function run() {
     }
   }
 
-  check("version 7.0", () => {
-    assert(ctx.HexaEngine.VERSION === "7.0", "version " + ctx.HexaEngine.VERSION);
+  check("version 8.0", () => {
+    assert(ctx.HexaEngine.VERSION === "8.0", "version " + ctx.HexaEngine.VERSION);
   });
 
   check("KB expanded", () => {
@@ -196,9 +197,35 @@ function run() {
     assert(/sam/i.test(msgs[0].content), msgs[0].content);
   });
 
-  check("identity mentions 7.0", () => {
+  check("identity mentions Hexa 1", () => {
     const { replies } = converse(ctx, ["qui es-tu ?"]);
-    assert(includesAny(replies[0].text, ["7.0", "hexa 1"]), replies[0].text);
+    assert(includesAny(replies[0].text, ["8.0", "hexa 1"]), replies[0].text);
+  });
+
+  check("search needed for current facts", () => {
+    assert(ctx.HexaSearch.needsSearch("recherche la population de Lyon", "generic"), "should search");
+    assert(!ctx.HexaSearch.needsSearch("salut", "greet"), "greet should not search");
+    assert(!ctx.HexaSearch.needsSearch("12*8", "math"), "math should not search");
+    assert(ctx.HexaSearch.cleanQuery("recherche la population de Lyon") === "la population de Lyon" || ctx.HexaSearch.cleanQuery("recherche Lyon").toLowerCase().includes("lyon"), "clean query");
+  });
+
+  check("prompt includes web sources", () => {
+    const prompt = ctx.HexaPrompt.buildQwenPrompt({
+      system: "Tu es Hexa 1.",
+      memory: ctx.HexaMemory.empty(),
+      history: [{ role: "user", content: "Qui est le président ?" }],
+      userText: "Qui est le président ?",
+      webContext: "Résultats web : 1. Exemple — snippet (https://fr.wikipedia.org/wiki/Exemple)",
+    });
+    assert(prompt.includes("Résultats web"), prompt.slice(0, 400));
+    assert(prompt.includes("<|im_start|>system"), "chatml");
+  });
+
+  check("citation formatter", () => {
+    const md = ctx.HexaSearch.formatCitations({
+      sources: [{ title: "Lyon", url: "https://fr.wikipedia.org/wiki/Lyon", source: "Wikipedia" }],
+    });
+    assert(md.includes("Lyon") && md.includes("Sources"), md);
   });
 
   check("offline fallback path exists", () => {

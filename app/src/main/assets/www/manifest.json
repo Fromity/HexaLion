@@ -4,8 +4,8 @@
   "description": "Assistant conversationnel HexaLion AI",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#07070b",
-  "theme_color": "#0a0a0f",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
   "orientation": "portrait-primary",
   "icons": [
     {

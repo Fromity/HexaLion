@@ -1,6 +1,6 @@
 (() => {
   const MODEL_NAME = "Hexa 1";
-  const MODEL_VER = (window.HexaEngine && window.HexaEngine.VERSION) || "7.0";
+  const MODEL_VER = (window.HexaEngine && window.HexaEngine.VERSION) || "8.0";
   const STORAGE_KEY = "hexalion_v2";
 
   const DEFAULT_SYSTEM = `Tu es Hexa 1, le chatbot d'HexaLion AI.
@@ -14,6 +14,7 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   const chatListEl = $("#chatList");
   const userInput = $("#userInput");
   const sendBtn = $("#sendBtn");
+  const stopBtn = $("#stopBtn");
   const chatForm = $("#chatForm");
   const sidebar = $("#sidebar");
   const sidebarOverlay = $("#sidebarOverlay");
@@ -30,6 +31,37 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   let mlcReady = false;
   let mlcProgress = 0;
   let mlcError = null;
+  let nativeDownload = { active: false, pct: 0, text: "" };
+  let pendingNative = null;
+
+  window.HexaEvents = {
+    onDownloadProgress(pct, text) {
+      nativeDownload = { active: pct < 100, pct: pct || 0, text: text || "" };
+      updateModelLabel();
+    },
+    onDownloadDone(ok, err) {
+      nativeDownload.active = false;
+      if (ok) {
+        nativeDownload.pct = 100;
+        nativeDownload.text = "Téléchargé";
+        tryLoadNative();
+      } else {
+        nativeDownload.text = err || "Échec du téléchargement";
+      }
+      updateModelLabel();
+    },
+    onNativeToken(id, token) {
+      if (!pendingNative || pendingNative.id !== id) return;
+      pendingNative.buf += token || "";
+      if (pendingNative.onToken) pendingNative.onToken(pendingNative.buf);
+    },
+    onNativeDone(id, full, err) {
+      if (!pendingNative || pendingNative.id !== id) return;
+      const resolve = pendingNative.resolve;
+      pendingNative = null;
+      resolve({ text: full || "", error: err || "" });
+    },
+  };
 
   function loadState() {
     try {
@@ -48,11 +80,13 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     return {
       settings: {
         mode: "local",
-        localModel: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+        localModel: "qwen2.5-5b-q4",
         apiBase: "https://api.openai.com/v1",
         apiKey: "",
         model: "gpt-4o-mini",
         systemPrompt: DEFAULT_SYSTEM,
+        webSearch: true,
+        theme: "dark",
       },
       chats: [],
     };
@@ -60,6 +94,13 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
 
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function applyTheme() {
+    const theme = state.settings.theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "light" ? "#f6f3ee" : "#0B0D12");
   }
 
   function uid() {
@@ -92,59 +133,109 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     }
   }
 
+  function nativeStatus() {
+    try {
+      if (window.HexaNative && window.HexaNative.statusJson) {
+        return JSON.parse(window.HexaNative.statusJson());
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function tryLoadNative() {
+    try {
+      if (!window.HexaNative) return false;
+      if (window.HexaNative.ready && window.HexaNative.ready()) return true;
+      if (window.HexaNative.modelFilePresent && window.HexaNative.modelFilePresent()) {
+        const mem = window.HexaNative.memoryCheck ? JSON.parse(window.HexaNative.memoryCheck()) : { ok: true };
+        if (mem && mem.ok === false) {
+          nativeDownload.text = mem.message || "Mémoire insuffisante";
+          return false;
+        }
+        return !!window.HexaNative.loadDefault();
+      }
+    } catch (e) {
+      console.warn(e);
+    }
+    return false;
+  }
+
+  function startNativeDownload() {
+    if (!window.HexaNative || !window.HexaNative.downloadDefaultModel) {
+      state.settings.mode = "ondevice";
+      saveState();
+      loadOnDeviceModel();
+      return;
+    }
+    if (window.HexaNative.modelFilePresent && window.HexaNative.modelFilePresent()) {
+      tryLoadNative();
+      updateModelLabel();
+      return;
+    }
+    nativeDownload = { active: true, pct: 1, text: "Démarrage…" };
+    updateModelLabel();
+    window.HexaNative.downloadDefaultModel();
+  }
+
   function updateModelLabel() {
     const mode = state.settings.mode || "local";
+    const st = nativeStatus();
     if (nativeReady()) {
-      modelLabel.textContent = MODEL_NAME + " · GGUF";
+      modelLabel.textContent = MODEL_NAME + " · 4B";
     } else if (mode === "api" && state.settings.apiKey && state.settings.apiKey.trim()) {
       modelLabel.textContent = state.settings.model || "API cloud";
     } else if (mode === "ondevice") {
-      if (mlcReady) modelLabel.textContent = "LLM on-device · prêt";
-      else if (mlcLoading) modelLabel.textContent = "LLM · chargement " + Math.round(mlcProgress) + "%";
-      else modelLabel.textContent = "LLM on-device · non chargé";
+      if (mlcReady) modelLabel.textContent = "WebLLM · prêt";
+      else if (mlcLoading) modelLabel.textContent = "WebLLM · " + Math.round(mlcProgress) + "%";
+      else modelLabel.textContent = "WebLLM · non chargé";
     } else {
       modelLabel.textContent = MODEL_NAME + " · v" + MODEL_VER;
     }
-    const banner = document.getElementById("modelBanner");
+
     const title = document.getElementById("bannerTitle");
     const status = document.getElementById("bannerStatus");
+    const banner = document.getElementById("modelBanner");
     if (title && status) {
       if (nativeReady()) {
-        title.textContent = "Hexa 1 · modèle GGUF chargé";
-        status.textContent = "Inférence native active. Hexa 1 local reste le filet de sécurité.";
-      } else if (mode === "ondevice") {
-        if (mlcReady) {
-          title.textContent = "LLM on-device prêt";
-          status.textContent = "Inférence locale active. Hexa 1 reste en secours si besoin.";
-        } else if (mlcLoading) {
-          title.textContent = "Téléchargement du modèle…";
-          status.textContent = Math.round(mlcProgress) + "% — garde l'écran allumé.";
-        } else if (mlcError) {
-          title.textContent = "Échec chargement LLM";
-          status.textContent = mlcError + " — Hexa 1 reste dispo.";
-        } else {
-          title.textContent = "LLM on-device (millions de params)";
-          status.textContent = "Premier download ~quelques centaines de Mo. WebGPU recommandé (Chrome).";
-        }
-      } else if (mode === "api") {
-        title.textContent = "Mode API cloud";
-        status.textContent = "Les réponses passent par ton endpoint configuré.";
+        title.textContent = "Hexa 1 · 4B prêt";
+        status.textContent = "Inférence native active. Le moteur local reste le filet de sécurité.";
+        if (banner) banner.classList.add("hidden");
+      } else if (nativeDownload.active) {
+        title.textContent = "Téléchargement Hexa 1 · 4B";
+        status.textContent = (nativeDownload.pct || 0) + "% — " + (nativeDownload.text || "");
+        if (banner) banner.classList.remove("hidden");
+      } else if (st.downloaded) {
+        title.textContent = "Modèle téléchargé";
+        status.textContent = nativeDownload.text || "Charge Hexa 1 4B pour l'inférence native.";
+        if (banner) banner.classList.remove("hidden");
       } else {
-        title.textContent = "Hexa 1 · v" + MODEL_VER;
-        status.textContent = "Réponses instantanées offline. Télécharge le GGUF pour l'inférence native.";
+        title.textContent = "Hexa 1 · 4B";
+        status.textContent = "Télécharge Qwen3-4B (~2,5 Go) une fois. Hexa 1 local répond déjà hors ligne.";
+        if (banner) banner.classList.remove("hidden");
       }
     }
-    const track = document.getElementById("progressTrack");
-    const fill = document.getElementById("progressFill");
-    if (track && fill) {
-      if (mlcLoading) {
+    const tracks = [
+      ["progressTrack", "progressFill", nativeDownload.active || mlcLoading],
+      ["settingsProgressTrack", "settingsProgressFill", nativeDownload.active || mlcLoading],
+    ];
+    tracks.forEach(([tid, fid, on]) => {
+      const track = document.getElementById(tid);
+      const fill = document.getElementById(fid);
+      if (!track || !fill) return;
+      if (on) {
         track.classList.remove("hidden");
-        fill.style.width = Math.max(2, Math.min(100, mlcProgress)) + "%";
+        fill.style.width = Math.max(2, Math.min(100, nativeDownload.active ? nativeDownload.pct : mlcProgress)) + "%";
       } else {
         track.classList.add("hidden");
       }
+    });
+    const statusText = document.getElementById("modelStatusText");
+    if (statusText) {
+      if (nativeReady()) statusText.textContent = "Modèle chargé. Threads adaptés au téléphone, contexte 2048.";
+      else if (nativeDownload.active) statusText.textContent = nativeDownload.text || "Téléchargement en cours…";
+      else if (st.downloaded) statusText.textContent = "Fichier présent. Appuie pour charger le modèle en mémoire.";
+      else statusText.textContent = "Qwen3-4B-Instruct Q4_K_M · ~2,5 Go · hors ligne après téléchargement.";
     }
-    if (banner && nativeReady()) banner.classList.add("hidden");
   }
 
   function renderChatList() {
@@ -192,10 +283,6 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
 
   function formatContent(text) {
     let html = escapeHtml(text);
-    html = html.replace(/&lt;think&gt;([\s\S]*?)&lt;\/think&gt;/g, (_, body) => {
-      const lines = body.trim().split(/\n/).map((l) => l.trim()).filter(Boolean).join("<br/>");
-      return `<div class="think-block"><div class="think-label">Fil de pensée</div><div class="think-body">${lines}</div></div>`;
-    });
     const blocks = [];
     html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
       const i = blocks.length;
@@ -204,9 +291,26 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     });
     html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
     html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     html = html.replace(/\n/g, "<br/>");
     blocks.forEach((b, i) => { html = html.replace(`@@BLOCK${i}@@`, b); });
     return html;
+  }
+
+  function renderCitations(bubble, sources) {
+    if (!sources || !sources.length) return;
+    const box = document.createElement("div");
+    box.className = "citations";
+    sources.slice(0, 4).forEach((s) => {
+      const a = document.createElement("a");
+      a.className = "cite";
+      a.href = s.url || "#";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.innerHTML = `${escapeHtml(s.title || "Source")}<small>${escapeHtml(s.source || "")}</small>`;
+      box.appendChild(a);
+    });
+    bubble.appendChild(box);
   }
 
   function renderMessages() {
@@ -217,7 +321,11 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
       return;
     }
     welcomeEl.classList.add("hidden");
-    chat.messages.forEach((m) => messagesEl.appendChild(buildMessageEl(m.role, m.content)));
+    chat.messages.forEach((m) => {
+      const el = buildMessageEl(m.role, m.content);
+      if (m.sources) renderCitations(el.querySelector(".bubble"), m.sources);
+      messagesEl.appendChild(el);
+    });
     scrollBottom();
   }
 
@@ -270,7 +378,7 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   }
 
   function selectedLocalModel() {
-    return (state.settings && state.settings.localModel) || "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+    return (state.settings && state.settings.localModel) || "qwen2.5-5b-q4";
   }
 
   async function loadOnDeviceModel() {
@@ -289,16 +397,11 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
       mlcEngine = await webllm.CreateMLCEngine(modelId, {
         initProgressCallback: (p) => {
           if (p && typeof p.progress === "number") mlcProgress = p.progress * 100;
-          else if (p && typeof p === "object" && p.text) {
-            const m = String(p.text).match(/(\d+(?:\.\d+)?)\s*%/);
-            if (m) mlcProgress = parseFloat(m[1]);
-          }
           updateModelLabel();
         },
       });
       mlcReady = true;
       mlcLoading = false;
-      state.settings.mode = "ondevice";
       saveState();
       updateModelLabel();
     } catch (err) {
@@ -306,144 +409,156 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
       mlcReady = false;
       mlcEngine = null;
       mlcError = (err && err.message) ? err.message.slice(0, 180) : String(err);
-      console.error("WebLLM load failed", err);
       updateModelLabel();
     }
   }
 
-  async function onDeviceReply(chat) {
-    if (!mlcEngine || !mlcReady) {
-      throw new Error("Modèle on-device non chargé. Appuie sur « Charger ».");
-    }
+  async function maybeSearch(chat, local) {
     const last = chat.messages[chat.messages.length - 1]?.content || "";
-    const messages = window.HexaPrompt
-      ? window.HexaPrompt.enrichApiMessages({
-          system: (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM,
-          memory: chat.memory,
-          history: chat.messages,
-          userText: last,
-        })
-      : [
-          { role: "system", content: (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM },
-          ...chat.messages.map((m) => ({ role: m.role, content: m.content })),
-        ];
-    const result = await mlcEngine.chat.completions.create({
-      messages,
-      temperature: 0.7,
-      max_tokens: 512,
+    if (!state.settings.webSearch || !window.HexaSearch) return null;
+    const explicit = /\b(recherche|cherche sur internet|sur le web|actualit[eé]|news)\b/i.test(last);
+    if (!explicit && local && local.confidence >= 0.7 && local.intent !== "generic") return null;
+    if (!window.HexaSearch.needsSearch(last, local && local.intent)) return null;
+    try {
+      const result = await window.HexaSearch.search(last);
+      if (result && result.ok) return result;
+    } catch (_) {}
+    return { ok: false, sources: [], summary: "", error: "offline" };
+  }
+
+  async function onDeviceReply(chat, web) {
+    if (!mlcEngine || !mlcReady) throw new Error("Modèle on-device non chargé.");
+    const last = chat.messages[chat.messages.length - 1]?.content || "";
+    const messages = window.HexaPrompt.enrichApiMessages({
+      system: (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM,
+      memory: chat.memory,
+      history: chat.messages,
+      userText: last,
+      webContext: web && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
     });
-    const text = result.choices && result.choices[0] && result.choices[0].message
-      ? result.choices[0].message.content
-      : "";
+    const result = await mlcEngine.chat.completions.create({ messages, temperature: 0.7, max_tokens: 512 });
+    const text = result.choices?.[0]?.message?.content;
     if (!text) throw new Error("Réponse LLM vide.");
     return String(text).trim();
   }
 
-  async function apiReply(chat) {
+  async function apiReply(chat, web) {
     const { apiKey, apiBase, model, systemPrompt } = state.settings;
     const last = chat.messages[chat.messages.length - 1]?.content || "";
     const base = (apiBase || "https://api.openai.com/v1").replace(/\/$/, "");
-    const messages = window.HexaPrompt
-      ? window.HexaPrompt.enrichApiMessages({
-          system: systemPrompt || DEFAULT_SYSTEM,
-          memory: chat.memory,
-          history: chat.messages,
-          userText: last,
-        })
-      : [
-          { role: "system", content: systemPrompt || DEFAULT_SYSTEM },
-          ...chat.messages.map((m) => ({ role: m.role, content: m.content })),
-        ];
+    const messages = window.HexaPrompt.enrichApiMessages({
+      system: systemPrompt || DEFAULT_SYSTEM,
+      memory: chat.memory,
+      history: chat.messages,
+      userText: last,
+      webContext: web && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
+    });
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey.trim()}`,
-      },
-      body: JSON.stringify({
-        model: model || "gpt-4o-mini",
-        messages,
-        temperature: 0.7,
-      }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey.trim()}` },
+      body: JSON.stringify({ model: model || "gpt-4o-mini", messages, temperature: 0.7 }),
     });
-    if (!res.ok) {
-      let detail = "";
-      try {
-        const j = await res.json();
-        detail = j.error?.message || JSON.stringify(j);
-      } catch (_) {
-        detail = await res.text();
-      }
-      throw new Error(`API ${res.status}: ${detail}`);
-    }
+    if (!res.ok) throw new Error(`API ${res.status}`);
     const data = await res.json();
     const text = data.choices?.[0]?.message?.content;
     if (!text) throw new Error("Réponse API vide.");
     return text.trim();
   }
 
-  function nativeReply(chat, local) {
-    if (!nativeReady()) return null;
+  function nativePrompt(chat, local, web) {
     const last = chat.messages[chat.messages.length - 1]?.content || "";
-    const sys = (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM;
-    const prompt = window.HexaPrompt
-      ? window.HexaPrompt.buildQwenPrompt({
-          system: sys,
-          memory: chat.memory,
-          history: chat.messages,
-          userText: last,
-          localHint: local && local.text,
-        })
-      : sys + "\n\nUser: " + last + "\nAssistant:";
-    try {
-      const result = window.HexaNative.generate(prompt);
-      if (window.HexaPrompt && window.HexaPrompt.nativeFailed(result)) return null;
-      const cleaned = window.HexaPrompt ? window.HexaPrompt.cleanNative(result) : result;
-      return cleaned || null;
-    } catch (e) {
-      console.warn("Native inference failed", e);
-      return null;
-    }
+    return window.HexaPrompt.buildQwenPrompt({
+      system: (state.settings && state.settings.systemPrompt) || DEFAULT_SYSTEM,
+      memory: chat.memory,
+      history: chat.messages,
+      userText: last,
+      localHint: local && local.text,
+      webContext: web && window.HexaSearch ? window.HexaSearch.contextBlock(web) : "",
+    });
   }
 
-  async function getReply(chat) {
+  function nativeStream(prompt, onToken) {
+    return new Promise((resolve) => {
+      if (!window.HexaNative || !window.HexaNative.generateStream) {
+        try {
+          const result = window.HexaNative.generate(prompt);
+          resolve({ text: result || "", error: "" });
+        } catch (e) {
+          resolve({ text: "", error: String(e) });
+        }
+        return;
+      }
+      const id = uid();
+      pendingNative = { id, buf: "", resolve, onToken };
+      window.HexaNative.generateStream(prompt, id);
+    });
+  }
+
+  async function getReply(chat, typingBubble) {
     const last = chat.messages[chat.messages.length - 1]?.content || "";
     const mode = state.settings.mode || "local";
     const local = localReply(chat);
+    const web = await maybeSearch(chat, local);
+    chat._lastSources = web && web.ok ? web.sources : null;
 
-    if (nativeReady()) {
-      if (window.HexaPrompt && window.HexaPrompt.preferLocal(local)) {
-        return local.text;
+    const attachSources = (text) => {
+      if (web && web.ok && window.HexaSearch) {
+        return text;
       }
-      const native = nativeReply(chat, local);
-      if (native) return native;
-      return local.text;
+      if (web && web.error === "offline" && state.settings.webSearch) {
+        return text + "\n\n_Recherche web indisponible (hors ligne ou réseau bloqué)._";
+      }
+      return text;
+    };
+
+    if (nativeReady() || mode === "native") {
+      if (!nativeReady()) tryLoadNative();
+      if (nativeReady()) {
+        if (window.HexaPrompt.preferLocal(local) && !(web && web.ok)) {
+          return { text: attachSources(local.text), sources: chat._lastSources };
+        }
+        const prompt = nativePrompt(chat, local, web);
+        const streamed = await nativeStream(prompt, (buf) => {
+          if (typingBubble) {
+            typingBubble.innerHTML = formatContent(window.HexaPrompt.cleanNative(buf));
+            scrollBottom();
+          }
+        });
+        const cleaned = window.HexaPrompt.cleanNative(streamed.text);
+        if (cleaned && !window.HexaPrompt.nativeFailed(cleaned) && streamed.error !== "cancelled") {
+          return { text: attachSources(cleaned), sources: chat._lastSources };
+        }
+        if (streamed.error === "cancelled" && cleaned) {
+          return { text: attachSources(cleaned + "\n\n_Génération arrêtée._"), sources: chat._lastSources };
+        }
+      }
+      return { text: attachSources(local.text), sources: chat._lastSources };
     }
 
     if (mode === "api" && state.settings.apiKey && state.settings.apiKey.trim()) {
       try {
-        return await apiReply(chat);
+        return { text: attachSources(await apiReply(chat, web)), sources: chat._lastSources };
       } catch (err) {
-        return local.text + "\n\n_Note : l'API a échoué (" + (err.message || err) + "). Réponse Hexa 1 de secours._";
+        return { text: attachSources(local.text + "\n\n_Note : l'API a échoué. Réponse Hexa 1 de secours._"), sources: chat._lastSources };
       }
     }
     if (mode === "ondevice") {
-      if (!mlcReady) {
-        if (!mlcLoading) await loadOnDeviceModel();
-      }
+      if (!mlcReady && !mlcLoading) await loadOnDeviceModel();
       if (mlcReady) {
         try {
-          return await onDeviceReply(chat);
+          return { text: attachSources(await onDeviceReply(chat, web)), sources: chat._lastSources };
         } catch (err) {
-          console.warn("on-device failed, fallback Hexa 1", err);
-          await new Promise((r) => setTimeout(r, 150));
-          return local.text + "\n\n_Note : le LLM on-device a échoué. Réponse Hexa 1 de secours._";
+          return { text: attachSources(local.text + "\n\n_Note : WebLLM a échoué. Réponse Hexa 1 de secours._"), sources: chat._lastSources };
         }
       }
-      return local.text + "\n\n_Le LLM on-device n'est pas encore prêt. Hexa 1 répond en local._";
     }
-    await new Promise((r) => setTimeout(r, 180 + Math.random() * 220));
-    return local.text;
+
+    let text = local.text;
+    if (web && web.ok && web.summary) {
+      text = web.summary;
+    }
+    await new Promise((r) => setTimeout(r, 120));
+    return { text: attachSources(text), sources: chat._lastSources };
   }
 
   async function streamInto(bubble, text) {
@@ -454,7 +569,7 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
       i = Math.min(text.length, i + chunk);
       bubble.innerHTML = formatContent(text.slice(0, i));
       scrollBottom();
-      await new Promise((r) => setTimeout(r, 12));
+      await new Promise((r) => setTimeout(r, 10));
     }
     bubble.innerHTML = formatContent(text);
   }
@@ -483,26 +598,25 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     scrollBottom();
     streaming = true;
     sendBtn.disabled = true;
+    stopBtn?.classList.remove("hidden");
 
     try {
-      const reply = await getReply(chat);
       const bubble = typingEl.querySelector(".bubble");
-      await streamInto(bubble, reply);
-      chat.messages.push({ role: "assistant", content: reply });
+      const reply = await getReply(chat, bubble);
+      if (!nativeReady()) await streamInto(bubble, reply.text);
+      else bubble.innerHTML = formatContent(reply.text);
+      renderCitations(bubble, reply.sources);
+      chat.messages.push({ role: "assistant", content: reply.text, sources: reply.sources || null });
       chat.updatedAt = Date.now();
       saveState();
       scrollBottom();
     } catch (err) {
       typingEl.remove();
-      messagesEl.appendChild(
-        buildMessageEl(
-          "assistant",
-          "Erreur : " + (err.message || String(err)) + "\n\nRepasse en mode local (Hexa 1) ou vérifie l'API."
-        )
-      );
+      messagesEl.appendChild(buildMessageEl("assistant", "Erreur : " + (err.message || String(err))));
       scrollBottom();
     } finally {
       streaming = false;
+      stopBtn?.classList.add("hidden");
       autoResize();
     }
   }
@@ -533,8 +647,11 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     if ($("#apiKey")) $("#apiKey").value = state.settings.apiKey || "";
     if ($("#apiModel")) $("#apiModel").value = state.settings.model || "";
     if ($("#systemPrompt")) $("#systemPrompt").value = state.settings.systemPrompt || DEFAULT_SYSTEM;
+    if ($("#themeSelect")) $("#themeSelect").value = state.settings.theme || "dark";
+    if ($("#webSearchToggle")) $("#webSearchToggle").checked = state.settings.webSearch !== false;
     settingsModal.classList.remove("hidden");
     closeSidebar();
+    updateModelLabel();
   }
 
   function closeSettings() {
@@ -548,12 +665,14 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     if ($("#apiKey")) state.settings.apiKey = $("#apiKey").value.trim();
     if ($("#apiModel")) state.settings.model = $("#apiModel").value.trim() || "gpt-4o-mini";
     if ($("#systemPrompt")) state.settings.systemPrompt = $("#systemPrompt").value.trim() || DEFAULT_SYSTEM;
+    if ($("#themeSelect")) state.settings.theme = $("#themeSelect").value;
+    if ($("#webSearchToggle")) state.settings.webSearch = $("#webSearchToggle").checked;
+    applyTheme();
     saveState();
     updateModelLabel();
     closeSettings();
-    if (state.settings.mode === "ondevice" && !mlcReady && !mlcLoading) {
-      loadOnDeviceModel();
-    }
+    if (state.settings.mode === "ondevice" && !mlcReady && !mlcLoading) loadOnDeviceModel();
+    if (state.settings.mode === "native") startNativeDownload();
   }
 
   function openSidebar() {
@@ -583,6 +702,14 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
   $("#settingsBtn")?.addEventListener("click", openSettings);
   $("#topSettingsBtn")?.addEventListener("click", openSettings);
   $("#saveSettings")?.addEventListener("click", saveSettings);
+  $("#themeBtn")?.addEventListener("click", () => {
+    state.settings.theme = state.settings.theme === "light" ? "dark" : "light";
+    applyTheme();
+    saveState();
+  });
+  stopBtn?.addEventListener("click", () => {
+    try { window.HexaNative && window.HexaNative.cancelGenerate && window.HexaNative.cancelGenerate(); } catch (_) {}
+  });
   settingsModal?.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeSettings));
   $("#engineMode")?.addEventListener("change", (e) => {
     $("#apiFields")?.classList.toggle("hidden", e.target.value !== "api");
@@ -598,16 +725,11 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     }
   });
   $("#loadModelBtn")?.addEventListener("click", () => {
-    state.settings.mode = "ondevice";
-    saveState();
-    loadOnDeviceModel();
+    startNativeDownload();
     closeSidebar();
   });
-  $("#bannerLoadBtn")?.addEventListener("click", () => {
-    state.settings.mode = "ondevice";
-    saveState();
-    loadOnDeviceModel();
-  });
+  $("#bannerLoadBtn")?.addEventListener("click", startNativeDownload);
+  $("#settingsDownloadBtn")?.addEventListener("click", startNativeDownload);
 
   document.querySelectorAll(".suggestion").forEach((btn) => {
     btn.addEventListener("click", () => sendMessage(btn.dataset.prompt));
@@ -630,6 +752,10 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
+  if (state.settings.webSearch == null) state.settings.webSearch = true;
+  if (!state.settings.theme) state.settings.theme = "dark";
+  applyTheme();
+  tryLoadNative();
   updateModelLabel();
   renderChatList();
   renderMessages();

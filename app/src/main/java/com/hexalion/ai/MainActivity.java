@@ -26,8 +26,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.parseColor("#0c0c0e"));
-        getWindow().setNavigationBarColor(Color.parseColor("#0c0c0e"));
+        getWindow().setStatusBarColor(Color.parseColor("#0B0D12"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0B0D12"));
         WindowInsetsControllerCompat insets =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (insets != null) {
@@ -37,7 +37,7 @@ public class MainActivity extends AppCompatActivity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0c0c0e"));
+        webView.setBackgroundColor(Color.parseColor("#0B0D12"));
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -53,7 +53,6 @@ public class MainActivity extends AppCompatActivity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        // Needed for local LLM experiments (WebGPU / WASM) when the device supports it
         try {
             settings.setOffscreenPreRaster(true);
         } catch (Throwable ignored) {
@@ -67,7 +66,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        hexaNative = new HexaNative();
+        hexaNative = new HexaNative(this);
+        hexaNative.attach(webView);
         webView.addJavascriptInterface(hexaNative, "HexaNative");
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -86,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (hexaNative != null) {
-            hexaNative.unload();
+            hexaNative.shutdown();
         }
         if (webView != null) {
             webView.destroy();
