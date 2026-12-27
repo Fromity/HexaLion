@@ -339,7 +339,7 @@ Tu n'inventes pas de faits douteux. Si tu n'es pas sûr, tu le dis.`;
       avatar.style.fontSize = "10px";
     } else {
       const img = document.createElement("img");
-      img.src = "icon.svg";
+      img.src = "icon-mark.svg";
       img.alt = "H1";
       avatar.appendChild(img);
     }

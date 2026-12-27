@@ -1,11 +1,11 @@
 {
-  "name": "HexaLion AI",
-  "short_name": "HexaLion",
-  "description": "Assistant conversationnel HexaLion AI",
+  "name": "Hexalion",
+  "short_name": "Hexalion",
+  "description": "Assistant conversationnel Hexalion",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0B0D12",
-  "theme_color": "#0B0D12",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "orientation": "portrait-primary",
   "icons": [
     {

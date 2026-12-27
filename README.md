@@ -1,4 +1,4 @@
-# HexaLion AI
+# Hexalion
 
 Application Android locale avec **Hexa 1 v8.0** (moteur JavaScript + modèle GGUF ~4B via llama.cpp).
 

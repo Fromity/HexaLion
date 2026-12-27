@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="inside">
+      <polygon points="512,205 762,350 762,640 512,785 262,640 262,350"/>
+    </clipPath>
+  </defs>
+  <g fill="none" stroke="#F7A8C8" stroke-width="44" stroke-linejoin="round">
+    <polygon points="512,205 762,350 762,640 512,785 262,640 262,350"/>
+    <g clip-path="url(#inside)" stroke-linecap="butt">
+      <line x1="410" y1="335" x2="410" y2="900"/>
+      <line x1="614" y1="100" x2="614" y2="665"/>
+      <line x1="410" y1="497" x2="614" y2="497"/>
+    </g>
+  </g>
+</svg>

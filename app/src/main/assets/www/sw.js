@@ -1,4 +1,4 @@
-const CACHE = "hexalion-v8";
+const CACHE = "hexalion-v9";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./app.js",
   "./manifest.json",
   "./icon.svg",
+  "./icon-mark.svg",
   "./icon-192.png",
   "./icon-512.png",
   "./hexa/util.js",
